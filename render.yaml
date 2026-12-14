@@ -3,7 +3,9 @@ services:
     name: labcontrol-ug
     runtime: node
     plan: free
-    buildCommand: npm --prefix Backend install --omit=dev && npm --prefix Frontend install --include=dev && npm --prefix Frontend run build
+    branch: main
+    autoDeploy: true
+    buildCommand: npm --prefix Backend ci --omit=dev && npm --prefix Frontend ci --include=dev && npm --prefix Frontend run build
     startCommand: npm --prefix Backend start
     healthCheckPath: /api/health
     envVars:
@@ -11,6 +13,10 @@ services:
         value: production
       - key: TZ
         value: America/Mexico_City
+      - key: LAB_TIMEZONE
+        value: America/Mexico_City
+      - key: CORS_ORIGIN
+        sync: false
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_KEY
@@ -18,4 +24,8 @@ services:
       - key: VITE_SUPABASE_URL
         sync: false
       - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: VITE_API_URL
+        value: ""
+      - key: VITE_ALUMNO_APP_URL
         sync: false
