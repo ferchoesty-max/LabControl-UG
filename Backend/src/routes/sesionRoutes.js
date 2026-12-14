@@ -18,6 +18,11 @@ router.put(
   sesionController.registrarEntrada
 );
 
+router.post(
+  '/:id/verificar-nip',
+  sesionController.verificarNip
+);
+
 router.put(
   '/:id/liberar',
   sesionController.liberar
