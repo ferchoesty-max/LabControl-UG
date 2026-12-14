@@ -107,6 +107,24 @@ export const sesionRepository = {
     return { data, count };
   },
 
+  // Bitácora para exportar: rango de created_at (mismo criterio UTC que el historial).
+  // shortcut: tope de 5000 filas, subir/paginar si una exportación necesita más.
+  async obtenerParaBitacora({ desde, hasta, mesa_id, estado }) {
+    let query = supabase
+      .from('sesiones_laboratorio')
+      .select('id, mesa_id, nombre_alumno, materia, estado_sesion, hora_entrada, hora_salida, created_at')
+      .gte('created_at', `${desde}T00:00:00.000Z`)
+      .lte('created_at', `${hasta}T23:59:59.999Z`)
+      .order('created_at', { ascending: true })
+      .limit(5000);
+    if (mesa_id) query = query.eq('mesa_id', mesa_id.trim().toUpperCase());
+    if (estado) query = query.eq('estado_sesion', estado);
+
+    const { data, error } = await query;
+    if (error) throw error;
+    return data || [];
+  },
+
   async obtenerExpiradas() {
     const { data, error } = await supabase
       .from('sesiones_laboratorio')

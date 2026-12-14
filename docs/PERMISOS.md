@@ -26,6 +26,7 @@ barrera real. Ver `database/README.md` para RLS.
 | `POST /api/sesiones/:id/verificar-nip` | sí | sí | sí | Con límite de intentos |
 | `PUT /api/sesiones/:id/liberar` | sí | sí | sí | Solo sesiones `activa` |
 | `GET /api/sesiones` | no | sí | sí | Historial |
+| `GET /api/sesiones/bitacora.pdf` | no | sí | sí | PDF de bitácora; query `desde`, `hasta` (YYYY-MM-DD, obligatorias), `mesa_id`, `estado`; firma con el perfil de quien exporta |
 | `PUT /api/sesiones/:id/aprobar` | no | sí | sí | |
 | `PUT /api/sesiones/:id/finalizar` | no | sí | sí | Firma con `req.admin.id`; el `admin_id` del body se ignora |
 
