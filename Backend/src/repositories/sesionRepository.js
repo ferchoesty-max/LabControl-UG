@@ -1,4 +1,5 @@
 import { supabase } from '../config/supabase.js';
+import { publicarEvento } from '../services/eventosService.js';
 
 export const sesionRepository = {
   async crear(datosSesion) {
@@ -11,6 +12,8 @@ export const sesionRepository = {
     if (error) {
       throw error;
     }
+
+    publicarEvento('sesion', { mesa_id: data?.mesa_id, estado: data?.estado_sesion });
 
     return data;
   },
@@ -40,6 +43,8 @@ export const sesionRepository = {
     if (error) {
       throw error;
     }
+
+    publicarEvento('sesion', { mesa_id: data?.mesa_id, estado: data?.estado_sesion });
 
     return data;
   },

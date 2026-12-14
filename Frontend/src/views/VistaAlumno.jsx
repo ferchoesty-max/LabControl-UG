@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { API_URL } from '../config/api';
+import { useTiempoReal } from '../hooks/useTiempoReal';
 import styles from './VistaAlumno.module.css';
 
 // Lee si la mesa tiene habilitado el temporizador de corte de clase (por defecto true)
@@ -160,50 +161,40 @@ export default function VistaAlumno() {
     cargarInfoMesa();
   }, [mesaId]);
 
+  // Sincroniza la sesión con el servidor por SSE (canal solo de esta mesa) en
+  // vez de sondear: espera de aprobación, sesión activa y revisión. Cada evento
+  // (o reconexión) dispara una carga puntual del estado de la sesión.
+  let idCanal = mesaId.toUpperCase().replace(/^MESA[_ ]/, 'MESA-');
+  if (!idCanal.startsWith('MESA-')) idCanal = `MESA-${idCanal.padStart(2, '0')}`;
+  const observando = Boolean(idSesion) && ['esperando_admin', 'activa', 'finalizado'].includes(estado);
+  const { version: versionCanal } = useTiempoReal(observando ? `/api/eventos/mesa/${encodeURIComponent(idCanal)}` : null);
+
   useEffect(() => {
-    let intervalo;
-    if (estado === 'esperando_admin' && idSesion) {
-      intervalo = setInterval(async () => {
-        try {
-          const res = await fetch(`${API_URL}/api/sesiones/${idSesion}`);
-          if (!res.ok) return;
-          const sesion = await res.json();
-          setSesionActual(sesion);
+    if (!observando) return;
+    let cancelado = false;
+    (async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/sesiones/${idSesion}`);
+        if (!res.ok || cancelado) return;
+        const sesion = await res.json();
+        setSesionActual(sesion);
+        if (estado === 'esperando_admin') {
           if (sesion.estado_sesion === 'activa') setEstado('formulario_entrada');
           else if (['expirada', 'cerrada', 'cancelada'].includes(sesion.estado_sesion)) {
             setMensajeError('Tu solicitud ha sido cancelada o expiró.');
             setEstado('formulario');
           }
-        } catch (error) { 
-          console.error(error); 
+        } else if (sesion.estado_sesion === 'finalizada_alumno' && estado !== 'finalizado') {
+          setEstado('finalizado');
+        } else if (sesion.estado_sesion === 'cerrada') {
+          window.location.reload();
         }
-      }, 3000); 
-    }
-    return () => clearInterval(intervalo);
-  }, [estado, idSesion]);
-
-  // Polling mientras la sesión está activa o en revisión para sincronizar si el admin o el cron cambian el estado
-  useEffect(() => {
-    let intervalo;
-    if ((estado === 'activa' || estado === 'finalizado') && idSesion) {
-      intervalo = setInterval(async () => {
-        try {
-          const res = await fetch(`${API_URL}/api/sesiones/${idSesion}`);
-          if (!res.ok) return;
-          const sesion = await res.json();
-          setSesionActual(sesion);
-          if (sesion.estado_sesion === 'finalizada_alumno' && estado !== 'finalizado') {
-            setEstado('finalizado');
-          } else if (sesion.estado_sesion === 'cerrada') {
-            window.location.reload();
-          }
-        } catch (e) {
-          console.error(e);
-        }
-      }, 5000);
-    }
-    return () => clearInterval(intervalo);
-  }, [estado, idSesion]);
+      } catch (error) {
+        console.error(error);
+      }
+    })();
+    return () => { cancelado = true; };
+  }, [observando, estado, idSesion, versionCanal]);
 
   // Temporizador de 10 minutos visible y controlado por segundo en validación de equipo
   useEffect(() => {

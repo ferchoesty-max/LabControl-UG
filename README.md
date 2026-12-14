@@ -18,7 +18,7 @@ LabControl UG sustituye la bitácora en papel por un flujo digital: el alumno es
 - **NIP de sesión** de 4 dígitos para bloquear la pantalla de la mesa.
 - **Corte automático de clase:** un proceso del backend pasa la sesión a revisión 15 o 10 minutos antes de que termine cada bloque de 2 horas (08:00 a 18:00, zona `America/Mexico_City`), configurable por mesa.
 - **Panel de administración:** resumen de mesas, solicitudes pendientes, mesas activas, inventario, catálogo de modelos de equipo e historial paginado con filtros por mesa, fecha y semestre.
-- **Notificaciones en tiempo real** de cambios de sesión mediante Supabase Realtime.
+- **Tiempo real** de mesas y solicitudes mediante SSE (`GET /api/eventos`), con reconexión automática e indicador "en vivo".
 - **Firma digital** del administrador, guardada en Supabase Storage, para los reportes.
 - **Roles:** `admin` y `super_admin` (gestión de administradores y del catálogo de modelos).
 

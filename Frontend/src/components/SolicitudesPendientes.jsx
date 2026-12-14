@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { API_URL } from '../config/api';
+import { useVersionTiempoReal } from '../context/tiempoReal';
 import styles from './SolicitudesPendientes.module.css';
 
 export default function SolicitudesPendientes() {
+  const version = useVersionTiempoReal();
   const [solicitudes, setSolicitudes] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -29,13 +31,11 @@ export default function SolicitudesPendientes() {
     }
   }, [token]);
 
-  // Polling para mantener la lista de peticiones sincronizada cada 10 segundos
+  // Carga al montar y cada vez que llega un evento SSE (sin polling)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
-    obtenerSolicitudes(true);
-    const intervalo = setInterval(() => obtenerSolicitudes(false), 10000); 
-    return () => clearInterval(intervalo);
-  }, [obtenerSolicitudes]);
+    obtenerSolicitudes(false);
+  }, [obtenerSolicitudes, version]);
 
   // Gestiona la aprobación o rechazo de una sesión pendiente
   const procesarSolicitud = async (idSesion, accion) => {

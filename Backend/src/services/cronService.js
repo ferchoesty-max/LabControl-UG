@@ -1,4 +1,5 @@
 import { supabase } from '../config/supabase.js';
+import { publicarEvento } from './eventosService.js';
 
 const LAB_TZ = process.env.LAB_TIMEZONE || 'America/Mexico_City';
 
@@ -88,6 +89,9 @@ export const iniciarLimpiezaAutomatica = () => {
             .update({ estado_actual: 'disponible' })
             .eq('id', sesion.mesa_id);
 
+          publicarEvento('sesion', { mesa_id: sesion.mesa_id, estado: 'cancelada' });
+          publicarEvento('mesa', { mesa_id: sesion.mesa_id, estado: 'disponible' });
+
           console.log(
             `⏱️ Petición expirada cancelada. Mesa ${sesion.mesa_id} liberada.`
           );
@@ -119,6 +123,8 @@ export const iniciarLimpiezaAutomatica = () => {
               .from('sesiones_laboratorio')
               .update({ estado_sesion: 'finalizada_alumno' })
               .eq('id', sesion.id);
+
+            publicarEvento('sesion', { mesa_id: sesion.mesa_id, estado: 'finalizada_alumno' });
 
             console.log(
               `🔔 Corte de clase alcanzado (${corte.toLocaleTimeString('es-MX', { timeZone: LAB_TZ, hour: '2-digit', minute: '2-digit' })}, ${minutosAntes} min antes). Mesa ${sesion.mesa_id} pasó a modo revisión.`
