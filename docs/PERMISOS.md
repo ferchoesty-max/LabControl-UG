@@ -32,3 +32,16 @@ barrera real. Ver `database/README.md` para RLS.
 Los endpoints de sesión públicos son el mínimo del flujo del alumno (escanea el
 QR, solicita, registra entrada, verifica NIP, libera). El `id` de sesión es un
 UUID no adivinable; el NIP se guarda solo como hash.
+
+## Endurecimiento HTTP
+
+- Todas las rutas con `params`, `query` o `body` validan con zod
+  (`Backend/src/validation/schemas.js`); entrada inválida responde 400 con
+  `{ error, detalles }`. Los campos no declarados se descartan (sin asignación masiva).
+- `helmet` (CSP ajustada a Supabase y Google Fonts), CORS por `CORS_ORIGIN`,
+  límite de body de 100 kB (413), rate limit general por IP y límite propio por
+  cada escritura pública del alumno (429).
+- Los errores internos (Supabase, excepciones) nunca llegan al cliente: se
+  registran en el servidor y se responde un mensaje genérico, sin stack.
+- El login lo resuelve Supabase Auth directamente desde el frontend, por lo que
+  su rate limit lo aplica Supabase, no este backend.

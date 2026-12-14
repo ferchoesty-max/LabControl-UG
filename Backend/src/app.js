@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -7,6 +8,8 @@ import mesaRoutes from './routes/mesaRoutes.js';
 import modeloRoutes from './routes/modeloRoutes.js';
 import sesionRoutes from './routes/sesionRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import { limitadorGeneral } from './middlewares/rateLimit.js';
+import { manejadorErrores, rutaNoEncontrada } from './middlewares/errorHandler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,8 +18,38 @@ const indexHtmlPath = path.join(frontendDistPath, 'index.html');
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+const esProduccion = process.env.NODE_ENV === 'production';
+
+// Detrás del proxy de Render la IP real llega en X-Forwarded-For (un salto);
+// sin esto el rate limit contaría a todos los usuarios como una sola IP.
+if (esProduccion) app.set('trust proxy', 1);
+
+// CSP: el frontend (Vite) se sirve desde este mismo servidor y habla con
+// Supabase (REST y Realtime por websocket); las fuentes vienen de Google Fonts
+// y las imágenes de modelos pueden estar en cualquier https.
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+      'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
+      'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+      'connect-src': ["'self'", 'https://*.supabase.co', 'wss://*.supabase.co'],
+      'upgrade-insecure-requests': esProduccion ? [] : null
+    }
+  }
+}));
+
+// CORS: solo los orígenes de CORS_ORIGIN (lista separada por comas). Sin la
+// variable: en producción ninguno (el frontend va en el mismo origen) y en
+// desarrollo el servidor de Vite.
+const origenesPermitidos = (process.env.CORS_ORIGIN ?? (esProduccion ? '' : 'http://localhost:5173'))
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+app.use(cors({ origin: origenesPermitidos }));
+
+app.use(express.json({ limit: '100kb' }));
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({
@@ -26,11 +59,15 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Límite general (el health check de Render queda fuera)
+app.use('/api', limitadorGeneral());
+
 // Registro de rutas de la API
 app.use('/api/mesas', mesaRoutes);
 app.use('/api/modelos', modeloRoutes);
 app.use('/api/sesiones', sesionRoutes);
 app.use('/api/admins', adminRoutes);
+app.use('/api', rutaNoEncontrada);
 
 if (fs.existsSync(indexHtmlPath)) {
   app.use(express.static(frontendDistPath));
@@ -45,5 +82,7 @@ if (fs.existsSync(indexHtmlPath)) {
     res.send('🚀 Servidor de LabControl UG funcionando correctamente');
   });
 }
+
+app.use(manejadorErrores);
 
 export default app;

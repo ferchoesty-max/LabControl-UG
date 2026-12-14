@@ -1,4 +1,5 @@
 import { mesaService } from '../services/mesaService.js';
+import { responderError } from '../middlewares/errorHandler.js';
 
 export const mesaController = {
   async obtenerMesas(req, res) {
@@ -6,7 +7,7 @@ export const mesaController = {
       const mesas = await mesaService.obtenerMesas();
       res.status(200).json(mesas);
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      responderError(res, error, 500);
     }
   },
 
@@ -17,7 +18,7 @@ export const mesaController = {
       const mesa = await mesaService.obtenerMesa(id);
       res.status(200).json(mesa);
     } catch (error) {
-      res.status(404).json({ error: error.message });
+      responderError(res, error, 404);
     }
   },
 
@@ -30,7 +31,7 @@ export const mesaController = {
         data: nuevaMesa
       });
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      responderError(res, error, 400);
     }
   },
 
@@ -45,7 +46,7 @@ export const mesaController = {
         data
       });
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      responderError(res, error, 400);
     }
   }
 };
