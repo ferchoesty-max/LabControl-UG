@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { supabase } from './config/supabase';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './views/Login';
 import AdminDashboard from './views/AdminDashboard';
@@ -11,6 +13,21 @@ const AdminRoute = ({ children }) => {
 };
 
 function App() {
+  // El cliente de Supabase renueva el JWT solo (autoRefreshToken); aquí se
+  // sincroniza el token que leen las llamadas a la API. Si la sesión caduca
+  // o se cierra, se limpia y se manda al login.
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((evento, session) => {
+      if (session?.access_token && localStorage.getItem('token')) {
+        localStorage.setItem('token', session.access_token);
+      } else if (evento === 'SIGNED_OUT' && localStorage.getItem('token')) {
+        localStorage.clear();
+        window.location.assign('/auth-lab-dicis-0');
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
   return (
     <BrowserRouter>
       <Routes>
