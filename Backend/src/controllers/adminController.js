@@ -1,5 +1,6 @@
 import { adminService } from '../services/adminService.js';
 import { pick } from '../utils/pick.js';
+import { responderError } from '../middlewares/errorHandler.js';
 
 const CAMPOS_PROPIOS = ['firma_url'];
 const CAMPOS_SUPER_ADMIN = ['nombre_completo', 'rol', 'firma_url'];
@@ -10,7 +11,7 @@ export const adminController = {
       const admins = await adminService.listarAdmins();
       res.status(200).json(admins);
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      responderError(res, error, 500);
     }
   },
 
@@ -19,7 +20,7 @@ export const adminController = {
       const nuevoAdmin = await adminService.registrarAdmin(req.body);
       res.status(201).json({ mensaje: 'Perfil de administrador creado', data: nuevoAdmin });
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      responderError(res, error, 400);
     }
   },
 
@@ -36,7 +37,7 @@ export const adminController = {
       const adminActualizado = await adminService.editarAdmin(id, datos);
       res.status(200).json({ mensaje: 'Perfil actualizado correctamente', data: adminActualizado });
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      responderError(res, error, 400);
     }
   },
 
@@ -46,7 +47,7 @@ export const adminController = {
       await adminService.eliminarAdmin(id);
       res.status(200).json({ mensaje: 'Administrador eliminado correctamente' });
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      responderError(res, error, 400);
     }
   }
 };

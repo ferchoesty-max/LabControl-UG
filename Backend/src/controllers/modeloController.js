@@ -1,4 +1,5 @@
 import { modeloService } from '../services/modeloService.js';
+import { responderError } from '../middlewares/errorHandler.js';
 
 export const modeloController = {
   async obtenerModelos(req, res) {
@@ -6,7 +7,7 @@ export const modeloController = {
       const modelos = await modeloService.obtenerModelos();
       res.status(200).json(modelos);
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      responderError(res, error, 500);
     }
   },
 
@@ -19,7 +20,7 @@ export const modeloController = {
         data: nuevoModelo
       });
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      responderError(res, error, 400);
     }
   },
 
@@ -38,7 +39,7 @@ export const modeloController = {
         data: modeloActualizado
       });
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      responderError(res, error, 400);
     }
   },
 
@@ -53,7 +54,7 @@ export const modeloController = {
         mensaje: 'Modelo eliminado correctamente'
       });
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      responderError(res, error, 400);
     }
   }
 };

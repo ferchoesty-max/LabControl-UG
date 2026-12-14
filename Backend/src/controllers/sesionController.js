@@ -1,6 +1,7 @@
 import { sesionService } from '../services/sesionService.js';
 import { supabase } from '../config/supabase.js';
 import { ocultarNip } from '../services/nipService.js';
+import { responderError } from '../middlewares/errorHandler.js';
 
 export const sesionController = {
   async solicitar(req, res) {
@@ -12,7 +13,7 @@ export const sesionController = {
         data: ocultarNip(sesion)
       });
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      responderError(res, error, 400);
     }
   },
 
@@ -25,7 +26,7 @@ export const sesionController = {
         data: ocultarNip(sesion)
       });
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      responderError(res, error, 400);
     }
   },
 
@@ -52,7 +53,7 @@ export const sesionController = {
         data: [ocultarNip(sesion)]
       });
     } catch (error) {
-      res.status(error.status || 500).json({ error: error.message });
+      responderError(res, error, 500);
     }
   },
 
@@ -70,7 +71,7 @@ export const sesionController = {
         data: ocultarNip(sesion)
       });
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      responderError(res, error, 400);
     }
   },
 
@@ -122,7 +123,7 @@ export const sesionController = {
       });
     } catch (error) {
       console.error('Error al forzar el cierre:', error);
-      res.status(500).json({ error: error.message });
+      responderError(res, error, 500);
     }
   },
 
@@ -132,15 +133,13 @@ export const sesionController = {
 
       res.status(200).json(ocultarNip(sesion));
     } catch (error) {
-      res.status(404).json({ error: error.message });
+      responderError(res, error, 404);
     }
   },
 
   async obtenerSesiones(req, res) {
     try {
-      const { estado, page, limit, mesa_id, semestre, fecha } = req.query;
-      const pageNum = page ? parseInt(page) : undefined;
-      const limitNum = limit ? parseInt(limit) : undefined;
+      const { estado, page: pageNum, limit: limitNum, mesa_id, semestre, fecha } = req.validQuery;
       const resultado = await sesionService.obtenerSesiones(estado, pageNum, limitNum, mesa_id, semestre, fecha);
 
       if (pageNum && limitNum) {
@@ -157,7 +156,7 @@ export const sesionController = {
         res.status(200).json(ocultarNip(resultado.data));
       }
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      responderError(res, error, 500);
     }
   },
 
@@ -179,7 +178,7 @@ export const sesionController = {
 
       res.status(200).json(ocultarNip(data));
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      responderError(res, error, 500);
     }
   },
 
@@ -188,9 +187,9 @@ export const sesionController = {
       const resultado = await sesionService.verificarNip(req.params.id, req.body?.nip);
       res.status(200).json(resultado);
     } catch (error) {
-      const status = error.status ?? 404;
-      if (status === 429) res.set('Retry-After', String(error.reintentar_en_segundos));
-      res.status(status).json({
+      if (!Number.isInteger(error.status)) return responderError(res, error, 404);
+      if (error.status === 429) res.set('Retry-After', String(error.reintentar_en_segundos));
+      res.status(error.status).json({
         error: error.message,
         ...(error.intentos_restantes !== undefined && { intentos_restantes: error.intentos_restantes }),
         ...(error.reintentar_en_segundos !== undefined && { reintentar_en_segundos: error.reintentar_en_segundos })

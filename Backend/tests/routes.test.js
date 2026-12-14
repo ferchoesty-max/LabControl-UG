@@ -45,7 +45,7 @@ describe('mesas', () => {
   it('POST /api/mesas con admin crea la mesa (201)', async () => {
     comoRol('admin');
     encolar('mesas', { data: { id: 'M1', numero_mesa: 1 }, error: null });
-    const r = await request(app).post('/api/mesas').set('Authorization', Bearer).send({ id: 'M1', numero_mesa: 1 });
+    const r = await request(app).post('/api/mesas').set('Authorization', Bearer).send({ id: 'MESA-01', numero_mesa: 1 });
     expect(r.status).toBe(201);
     expect(r.body.data.id).toBe('M1');
   });
@@ -67,7 +67,7 @@ describe('mesas', () => {
 
 describe('admins', () => {
   it('POST /api/admins: sin token 401, admin 403, super_admin 201', async () => {
-    const body = { email: 'a@b.c', password: 'x', nombre_completo: 'Ana' };
+    const body = { email: 'a@b.co', password: 'Abcdef123', nombre_completo: 'Ana' };
     expect((await request(app).post('/api/admins').send(body)).status).toBe(401);
 
     comoRol('admin');
