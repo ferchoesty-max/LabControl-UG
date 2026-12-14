@@ -1,14 +1,11 @@
-import { useState, useEffect } from 'react';
-import { API_URL } from '../config/api';
+import { useState } from 'react';
+import { apiFetch } from '../config/sesion';
+import { useCarga } from '../hooks/useCarga';
+import EstadoCarga from './EstadoCarga';
 import styles from './GestionModelos.module.css';
 
 export default function GestionModelos() {
-  const [modelos, setModelos] = useState([]);
-  const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
-  
-  // Recuperación del token de sesión para autorizar las peticiones
-  const token = localStorage.getItem('token');
   
   const [form, setForm] = useState({ marca: '', nombre_modelo: '', tipo_equipo: 'osciloscopio', imagen_url: '' });
   
@@ -17,39 +14,28 @@ export default function GestionModelos() {
   const [formEdit, setFormEdit] = useState({ marca: '', nombre_modelo: '', tipo_equipo: '', imagen_url: '' });
 
   // Carga del catálogo de modelos desde la API
-  const cargarModelos = async () => {
-    setCargando(true);
-    try {
-      const res = await fetch(`${API_URL}/api/modelos`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      const data = await res.json();
-      setModelos(data);
-    } catch (error) {
-      console.error("Error al cargar modelos:", error);
-    } finally {
-      setCargando(false);
-    }
-  };
-
-  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
-  useEffect(() => { cargarModelos(); }, []);
+  const { datos, cargando, error, recargar } = useCarga(async () => {
+    const res = await apiFetch('/api/modelos');
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'No se pudo cargar el catálogo.');
+    return data;
+  });
+  const modelos = datos ?? [];
 
   // Envía el formulario para registrar un nuevo modelo
   const handleSubmit = async (e) => {
     e.preventDefault();
     setGuardando(true);
     try {
-      await fetch(`${API_URL}/api/modelos`, {
+      await apiFetch(`/api/modelos`, {
         method: 'POST',
         headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify(form)
       });
       setForm({ marca: '', nombre_modelo: '', tipo_equipo: 'osciloscopio', imagen_url: '' });
-      cargarModelos();
+      recargar();
     } catch (error) { 
       console.error("Error al guardar:", error); 
     } finally { 
@@ -61,11 +47,10 @@ export default function GestionModelos() {
   const handleDelete = async (id) => {
     if (!window.confirm('¿Estás seguro de que deseas eliminar este modelo?')) return;
     try {
-      await fetch(`${API_URL}/api/modelos/${id}`, { 
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
+      await apiFetch(`/api/modelos/${id}`, { 
+        method: 'DELETE'
       });
-      cargarModelos();
+      recargar();
     } catch (error) { 
       console.error("Error al eliminar:", error); 
     }
@@ -86,16 +71,15 @@ export default function GestionModelos() {
   const handleUpdate = async (e) => {
     e.preventDefault();
     try {
-      await fetch(`${API_URL}/api/modelos/${modeloEditando}`, {
+      await apiFetch(`/api/modelos/${modeloEditando}`, {
         method: 'PUT',
         headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify(formEdit)
       });
       setModeloEditando(null);
-      cargarModelos();
+      recargar();
     } catch (error) { 
       console.error("Error al actualizar:", error); 
     }
@@ -135,7 +119,7 @@ export default function GestionModelos() {
 
       {/* Tabla del Catálogo */}
       <div className={styles.tableWrapper}>
-        {cargando ? <p className={styles.loadingText}>Cargando catálogo...</p> : (
+        {cargando ? <p className={styles.loadingText}>Cargando catálogo...</p> : error ? <EstadoCarga error={error} /> : (
           <table className={styles.table}>
             <thead>
               <tr>

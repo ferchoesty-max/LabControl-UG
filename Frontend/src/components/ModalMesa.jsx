@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { API_URL, getAlumnoBaseUrl } from '../config/api';
+import { apiFetch } from '../config/sesion';
 import styles from './ModalMesa.module.css';
 
 const KIT_BASE_MESA = [
@@ -76,7 +77,7 @@ const leerMinutosAntesTimer = (kitObj) => {
 
 export default function ModalMesa({ onClose, onSaveSuccess, mesaAEditar = null }) {
   const [modelos, setModelos] = useState([]);
-  const [, setCargandoModelos] = useState(true);
+  const [cargandoModelos, setCargandoModelos] = useState(true);
   const qrRef = useRef();
   const esEdicion = !!mesaAEditar;
 
@@ -147,7 +148,6 @@ export default function ModalMesa({ onClose, onSaveSuccess, mesaAEditar = null }
 
   // Envía los datos actualizados o el nuevo registro de la mesa
   const handleSubmit = async (e) => {
-    const token = localStorage.getItem('token');
     e.preventDefault();
     setGuardando(true);
     try {
@@ -162,12 +162,9 @@ export default function ModalMesa({ onClose, onSaveSuccess, mesaAEditar = null }
         }
       });
 
-      const res = await fetch(esEdicion ? `${API_URL}/api/mesas/${mesaAEditar.id}` : `${API_URL}/api/mesas`, {
+      const res = await apiFetch(esEdicion ? `/api/mesas/${mesaAEditar.id}` : '/api/mesas', {
         method: esEdicion ? 'PUT' : 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: generatedId,
           numero_mesa: parseInt(form.numero),
@@ -208,6 +205,8 @@ export default function ModalMesa({ onClose, onSaveSuccess, mesaAEditar = null }
               />
             </div>
             
+            {cargandoModelos && <p style={{ gridColumn: '1 / -1', margin: 0, fontSize: '0.85rem', color: '#475569' }} role="status">Cargando modelos...</p>}
+
             {['osciloscopio', 'fuente', 'generador'].map(tipo => (
               <div className={styles.inputGroup} key={tipo}>
                 <label>{tipo.charAt(0).toUpperCase() + tipo.slice(1)}</label>

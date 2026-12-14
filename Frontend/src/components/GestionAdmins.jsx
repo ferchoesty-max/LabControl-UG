@@ -1,15 +1,14 @@
-import { useState, useEffect } from 'react';
-import { API_URL } from '../config/api';
+import { useState } from 'react';
+import { apiFetch } from '../config/sesion';
+import { useCarga } from '../hooks/useCarga';
+import EstadoCarga from './EstadoCarga';
 import styles from './GestionAdmins.module.css';
 
 export default function GestionAdmins() {
-  const [admins, setAdmins] = useState([]);
-  const [, setCargando] = useState(true);
   const [mensaje, setMensaje] = useState({ texto: '', tipo: '' });
 
   // Control de rol y credenciales de autenticación
   const miRol = localStorage.getItem('admin_rol') || 'admin'; 
-  const token = localStorage.getItem('token');
 
   const [form, setForm] = useState({ nombre_completo: '', email: '', password: '', rol: 'admin' });
   
@@ -18,29 +17,22 @@ export default function GestionAdmins() {
   const [formEdit, setFormEdit] = useState({ nombre_completo: '', email: '', rol: '' });
 
   // Carga la lista global de administradores registrados
-  const cargarAdmins = async () => {
-    try {
-      const res = await fetch(`${API_URL}/api/admins`, { headers: { 'Authorization': `Bearer ${token}` } });
-      const datos = await res.json();
-      if (res.ok) setAdmins(datos);
-    } catch (error) { 
-      console.error(error); 
-    } finally { 
-      setCargando(false); 
-    }
-  };
-
-  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
-  useEffect(() => { cargarAdmins(); }, []);
+  const { datos, cargando, error, recargar } = useCarga(async () => {
+    const res = await apiFetch('/api/admins');
+    const lista = await res.json();
+    if (!res.ok) throw new Error(lista.error || 'No se pudo cargar la lista de administradores.');
+    return lista;
+  });
+  const admins = datos ?? [];
 
   // Procesa el registro de un nuevo administrador en la plataforma
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMensaje({ texto: 'Creando administrador...', tipo: 'info' });
     try {
-      const res = await fetch(`${API_URL}/api/admins`, {
+      const res = await apiFetch(`/api/admins`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form)
       });
       const datos = await res.json();
@@ -48,7 +40,7 @@ export default function GestionAdmins() {
       
       setMensaje({ texto: '✅ Administrador creado con éxito', tipo: 'exito' });
       setForm({ nombre_completo: '', email: '', password: '', rol: 'admin' });
-      cargarAdmins(); 
+      recargar(); 
     } catch (error) { 
       setMensaje({ texto: `❌ ${error.message}`, tipo: 'error' }); 
     }
@@ -58,15 +50,14 @@ export default function GestionAdmins() {
   const handleDelete = async (id) => {
     if (!window.confirm('¿Eliminar este administrador de forma permanente?')) return;
     try {
-      const res = await fetch(`${API_URL}/api/admins/${id}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
+      const res = await apiFetch(`/api/admins/${id}`, {
+        method: 'DELETE'
       });
       
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error desconocido del servidor');
       
-      cargarAdmins();
+      recargar();
     } catch (error) { 
       alert(`⚠️ Motivo del fallo: ${error.message}`); 
     }
@@ -82,14 +73,14 @@ export default function GestionAdmins() {
   const handleUpdate = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch(`${API_URL}/api/admins/${adminEditando}`, {
+      const res = await apiFetch(`/api/admins/${adminEditando}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formEdit)
       });
       if (!res.ok) throw new Error('Error al actualizar');
       setAdminEditando(null);
-      cargarAdmins();
+      recargar();
     } catch (error) { 
       alert(error.message); 
     }
@@ -130,7 +121,7 @@ export default function GestionAdmins() {
             <div className={styles.inputGroup}>
               <label>Contraseña Temporal</label>
               <input 
-                type="text" required value={form.password}
+                type="password" autoComplete="new-password" required value={form.password}
                 onChange={(e) => setForm({...form, password: e.target.value})}
               />
             </div>
@@ -155,6 +146,7 @@ export default function GestionAdmins() {
       )}
 
       <h3 className={styles.tableTitle}>Usuarios Registrados</h3>
+      <EstadoCarga cargando={cargando} error={error} texto="Cargando administradores..." />
       <div className={styles.tableWrapper}>
         <table className={styles.table}>
           <thead>

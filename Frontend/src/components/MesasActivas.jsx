@@ -1,52 +1,36 @@
-import { useState, useEffect, useCallback } from 'react';
-import { API_URL } from '../config/api';
+import { useState } from 'react';
+import { apiFetch } from '../config/sesion';
 import { useVersionTiempoReal } from '../context/tiempoReal';
+import { useCarga } from '../hooks/useCarga';
 import styles from './MesasActivas.module.css';
 
 export default function MesasActivas() {
   const version = useVersionTiempoReal();
-  const [sesiones, setSesiones] = useState([]);
-  const [cargando, setCargando] = useState(true);
   const [sesionCerrando, setSesionCerrando] = useState(null);
   const [formSalida, setFormSalida] = useState({ osc1: true, osc2: true, mult1: true, mult2: true, nota_admin: '' });
-  const token = localStorage.getItem('token');
 
-  // Obtiene las sesiones activas o en proceso de entrega finalizadas por el alumno
-  const cargarMesasActivas = useCallback(async (mostrarLoader = true) => {
-    if (mostrarLoader) setCargando(true);
-    try {
-      const res = await fetch(`${API_URL}/api/sesiones`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      const datos = await res.json();
-      if (!res.ok) throw new Error(datos.error || 'Error al cargar');
-      setSesiones(datos.filter(s => ['activa', 'finalizada_alumno'].includes(s.estado_sesion)));
-    } catch (err) { 
-      console.error(err); 
-    } finally { 
-      setCargando(false); 
-    }
-  }, [token]);
-
-  // Carga al montar y cada vez que llega un evento SSE (sin polling)
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
-    cargarMesasActivas(false);
-  }, [cargarMesasActivas, version]);
+  // Sesiones activas o en entrega finalizadas por el alumno; se repite con cada evento SSE
+  const { datos, cargando, error, recargar } = useCarga(async () => {
+    const res = await apiFetch('/api/sesiones');
+    const lista = await res.json();
+    if (!res.ok) throw new Error(lista.error || 'Error al cargar');
+    return lista.filter(s => ['activa', 'finalizada_alumno'].includes(s.estado_sesion));
+  }, version);
+  const sesiones = datos ?? [];
 
   // Procesa el cierre definitivo y la liberación física de la mesa
   const handleFinalizarSesion = async (e) => {
     e.preventDefault();
     const adminId = localStorage.getItem('admin_id');
     try {
-      const res = await fetch(`${API_URL}/api/sesiones/${sesionCerrando.id}/finalizar`, {
+      const res = await apiFetch(`/api/sesiones/${sesionCerrando.id}/finalizar`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...formSalida, admin_id: adminId })
       });
       if (!res.ok) throw new Error('Error al liberar mesa');
       setSesionCerrando(null);
-      cargarMesasActivas();
+      recargar();
     } catch (err) { 
       alert(err.message); 
     }
@@ -71,6 +55,8 @@ export default function MesasActivas() {
 
       {cargando ? (
         <p className={styles.loading}>Cargando información...</p>
+      ) : error && sesiones.length === 0 ? (
+        <p className={styles.loading} role="alert">{error}</p>
       ) : sesiones.length === 0 ? (
         <div className={styles.emptyState}>No hay mesas en uso actualmente.</div>
       ) : (

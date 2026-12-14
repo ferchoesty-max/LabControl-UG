@@ -16,23 +16,14 @@ import { TiempoRealContext } from '../context/tiempoReal';
 
 export default function AdminDashboard() {
   const [vistaActiva, setVistaActiva] = useState('resumen');
-  const [adminNombre, setAdminNombre] = useState('Cargando...');
-  const [adminRol, setAdminRol] = useState('');
+  const [adminNombre] = useState(() => localStorage.getItem('admin_nombre') || '');
+  const [adminRol] = useState(() => localStorage.getItem('admin_rol') || '');
   const [menuAbierto, setMenuAbierto] = useState(false);
   const navigate = useNavigate();
 
-  // Validación de sesión activa y carga de credenciales del administrador
+  // Sin sesión guardada se vuelve al inicio (AdminRoute ya lo evita en la ruta)
   useEffect(() => {
-    const nombre = localStorage.getItem('admin_nombre');
-    const rol = localStorage.getItem('admin_rol');
-    
-    if (!localStorage.getItem('token')) {
-      navigate('/');
-    } else {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
-      setAdminNombre(nombre);
-      setAdminRol(rol);
-    }
+    if (!localStorage.getItem('token')) navigate('/');
   }, [navigate]);
 
   // Un solo canal SSE para todo el panel; las vistas recargan al cambiar `version`.

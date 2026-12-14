@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../config/supabase';
-import { API_URL } from '../config/api';
+import { apiFetch } from '../config/sesion';
 import styles from './MiPerfil.module.css';
 
 export default function MiPerfil() {
@@ -11,7 +11,6 @@ export default function MiPerfil() {
   const [mensaje, setMensaje] = useState({ texto: '', tipo: '' });
 
   const adminId = localStorage.getItem('admin_id');
-  const token = localStorage.getItem('token');
 
   // Obtiene la firma digital del administrador desde la base de datos
   useEffect(() => {
@@ -73,12 +72,9 @@ export default function MiPerfil() {
       const timestamp = new Date().getTime();
       const nuevaFirmaUrl = `${publicUrlData.publicUrl}?t=${timestamp}`;
 
-      const respuesta = await fetch(`${API_URL}/api/admins/${adminId}`, {
+      const respuesta = await apiFetch(`/api/admins/${adminId}`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ firma_url: nuevaFirmaUrl })
       });
 
