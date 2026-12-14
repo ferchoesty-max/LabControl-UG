@@ -27,6 +27,7 @@ export default function AdminDashboard() {
     if (!localStorage.getItem('token')) {
       navigate('/');
     } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
       setAdminNombre(nombre);
       setAdminRol(rol);
     }

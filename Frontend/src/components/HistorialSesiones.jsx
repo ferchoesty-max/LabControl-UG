@@ -37,7 +37,7 @@ const cargarSemestresGuardados = () => {
         if (typeof s === 'string' && !base.includes(s)) base.push(s);
       });
     }
-  } catch (e) {}
+  } catch { /* localStorage inválido: se usan solo los valores base */ }
   return base;
 };
 
@@ -46,9 +46,9 @@ const extraerAccesoriosMesa = (kitObj) => {
   if (!kitObj) return [];
   let obj = kitObj;
   if (typeof obj === 'string') {
-    try { obj = JSON.parse(obj); } catch (e) {}
+    try { obj = JSON.parse(obj); } catch { /* JSON inválido: se conserva el valor original */ }
     if (typeof obj === 'string') {
-      try { obj = JSON.parse(obj); } catch (e) {}
+      try { obj = JSON.parse(obj); } catch { /* JSON inválido: se conserva el valor original */ }
     }
   }
   if (Array.isArray(obj)) {
@@ -227,6 +227,7 @@ export default function HistorialSesiones() {
   }, [paginaActual, mesaFiltro, semestreFiltro, fechaFiltro, token]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
     setPaginaActual(1);
   }, [fechaFiltro, mesaFiltro, semestreFiltro]);
 

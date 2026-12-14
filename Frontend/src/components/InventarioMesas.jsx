@@ -6,8 +6,8 @@ import ModalMesa from './ModalMesa.jsx';
 
 export default function InventarioMesas() {
   const [mesas, setMesas] = useState([]);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState(null);
+  const [, setCargando] = useState(true);
+  const [, setError] = useState(null);
   const [mostrarModal, setMostrarModal] = useState(false);
   const [mesaAEditar, setMesaAEditar] = useState(null);
   
@@ -28,6 +28,7 @@ export default function InventarioMesas() {
     }
   };
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
   useEffect(() => { obtenerMesas(); }, []);
 
   // Retorna el badge visual correspondiente al estado actual de la mesa

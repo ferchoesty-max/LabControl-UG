@@ -17,7 +17,7 @@ export default function MiPerfil() {
   useEffect(() => {
     const cargarPerfil = async () => {
       try {
-        const { data, error } = await supabase
+        const { data } = await supabase
           .from('perfiles_admin')
           .select('firma_url')
           .eq('id', adminId)
