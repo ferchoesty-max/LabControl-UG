@@ -200,20 +200,19 @@ export default function VistaAlumno() {
   useEffect(() => {
     let timerExpulsion;
     let cuentaRegresiva;
+    let timerInicial;
 
     if (estado === 'formulario_entrada') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
-      setTiempoRestante(600);
-
-      cuentaRegresiva = setInterval(() => {
-        setTiempoRestante((prev) => {
-          if (prev <= 1) {
-            clearInterval(cuentaRegresiva);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
+      // Cuenta contra una hora de fin fija; el primer tick (asíncrono) reinicia
+      // el reloj a 10:00 al entrar en este estado.
+      const fin = Date.now() + 600000;
+      const tick = () => {
+        const restante = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+        setTiempoRestante(restante);
+        if (restante === 0) clearInterval(cuentaRegresiva);
+      };
+      timerInicial = setTimeout(tick, 0);
+      cuentaRegresiva = setInterval(tick, 1000);
 
       timerExpulsion = setTimeout(() => {
         alert("Tiempo límite de 10 minutos superado.");
@@ -223,6 +222,7 @@ export default function VistaAlumno() {
 
     return () => {
       clearTimeout(timerExpulsion);
+      clearTimeout(timerInicial);
       clearInterval(cuentaRegresiva);
     };
   }, [estado]);

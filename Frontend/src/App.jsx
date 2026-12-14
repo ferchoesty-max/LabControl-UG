@@ -1,9 +1,11 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { supabase } from './config/supabase';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import Login from './views/Login';
-import AdminDashboard from './views/AdminDashboard';
-import VistaAlumno from './views/VistaAlumno';
+
+// Code-splitting por ruta: cada vista se descarga solo cuando se visita.
+const Login = lazy(() => import('./views/Login'));
+const AdminDashboard = lazy(() => import('./views/AdminDashboard'));
+const VistaAlumno = lazy(() => import('./views/VistaAlumno'));
 
 // Protege las rutas administrativas verificando la sesión del usuario
 const AdminRoute = ({ children }) => {
@@ -30,6 +32,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <Suspense fallback={<p role="status" style={{ padding: '2rem', textAlign: 'center' }}>Cargando...</p>}>
       <Routes>
         {/* Acceso público mediante QR de mesa */}
         <Route path="/mesa/:id" element={<VistaAlumno />} />
@@ -52,6 +55,7 @@ function App() {
           element={<h1>404 - Página no encontrada</h1>}
         />
       </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

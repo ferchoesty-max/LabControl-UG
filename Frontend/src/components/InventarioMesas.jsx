@@ -1,13 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { API_URL, getAlumnoBaseUrl } from '../config/api';
+import { useCarga } from '../hooks/useCarga';
+import EstadoCarga from './EstadoCarga';
 import styles from './InventarioMesas.module.css';
 import ModalMesa from './ModalMesa.jsx';
 
 export default function InventarioMesas() {
-  const [mesas, setMesas] = useState([]);
-  const [, setCargando] = useState(true);
-  const [, setError] = useState(null);
   const [mostrarModal, setMostrarModal] = useState(false);
   const [mesaAEditar, setMesaAEditar] = useState(null);
   
@@ -15,21 +14,12 @@ export default function InventarioMesas() {
   const baseUrlAlumno = getAlumnoBaseUrl();
 
   // Obtiene la lista general de mesas del inventario
-  const obtenerMesas = async () => {
-    try {
-      setCargando(true);
-      const res = await fetch(`${API_URL}/api/mesas`);
-      if (!res.ok) throw new Error('Error al conectar con el servidor');
-      setMesas(await res.json());
-    } catch (err) { 
-      setError(err.message); 
-    } finally { 
-      setCargando(false); 
-    }
-  };
-
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
-  useEffect(() => { obtenerMesas(); }, []);
+  const { datos, cargando, error, recargar: obtenerMesas } = useCarga(async () => {
+    const res = await fetch(`${API_URL}/api/mesas`);
+    if (!res.ok) throw new Error('Error al conectar con el servidor');
+    return res.json();
+  });
+  const mesas = datos ?? [];
 
   // Retorna el badge visual correspondiente al estado actual de la mesa
   const getEstadoBadge = (estado) => {
@@ -74,6 +64,8 @@ export default function InventarioMesas() {
           mesaAEditar={mesaAEditar} 
         />
       )}
+
+      <EstadoCarga cargando={cargando} error={error} texto="Cargando inventario..." />
 
       {/* Tabla del inventario físico */}
       <div className={styles.tableWrapper}>

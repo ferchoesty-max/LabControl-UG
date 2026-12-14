@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { API_URL } from '../config/api';
+import { obtenerToken } from '../config/sesion';
 
 const ESPERA_INICIAL_MS = 1000;
 const ESPERA_MAXIMA_MS = 15000;
 
 // Conecta con un endpoint SSE del backend y reconecta con backoff exponencial.
 // `ruta` null desactiva la conexión. Con `admin` envía el token en ?token=
-// (EventSource no permite cabeceras); se vuelve a leer en cada reconexión
-// para no reutilizar un token vencido.
+// (EventSource no permite cabeceras); se pide a obtenerToken() en cada
+// reconexión para no reutilizar un token vencido.
 //
 // Devuelve:
 //  - estado: 'conectando' | 'en_vivo' | 'reconectando'
@@ -32,8 +33,9 @@ export function useTiempoReal(ruta, { admin = false, alEvento } = {}) {
     let huboCaida = false;
     const subir = () => setVersion((v) => v + 1);
 
-    const conectar = () => {
-      const token = admin ? localStorage.getItem('token') : null;
+    const conectar = async () => {
+      const token = admin ? await obtenerToken() : null;
+      if (cerrado) return;
       const url = `${API_URL}${ruta}${admin ? `?token=${encodeURIComponent(token || '')}` : ''}`;
       fuente = new EventSource(url);
 

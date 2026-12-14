@@ -1,13 +1,12 @@
-import { useState, useEffect, useCallback } from 'react';
-import { API_URL } from '../config/api';
+import { useState } from 'react';
+import { apiFetch } from '../config/sesion';
 import { useVersionTiempoReal } from '../context/tiempoReal';
+import { useCarga } from '../hooks/useCarga';
+import EstadoCarga from './EstadoCarga';
 import styles from './ResumenMesas.module.css';
 
 export default function ResumenMesas() {
   const version = useVersionTiempoReal();
-  const [mesas, setMesas] = useState([]);
-  const [sesionesActivas, setSesionesActivas] = useState([]);
-  const [, setCargando] = useState(true);
   const [filtro, setFiltro] = useState('todas'); 
   const [mesaSeleccionada, setMesaSeleccionada] = useState(null);
 
@@ -18,39 +17,22 @@ export default function ResumenMesas() {
   const [editUsarTimer, setEditUsarTimer] = useState(true);
   const [editMinutosAntes, setEditMinutosAntes] = useState(15);
 
-  // Carga paralela de mesas y sesiones activas utilizando el token del administrador
-  const cargarDatos = useCallback(async () => {
-    try {
-      const tokenActual = localStorage.getItem('token'); 
-      const [resMesas, resSesiones] = await Promise.all([
-        fetch(`${API_URL}/api/mesas`),
-        fetch(`${API_URL}/api/sesiones`, {
-          method: 'GET',
-          headers: { 
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${tokenActual}` 
-          }
-        })
-      ]);
-
-      if (!resSesiones.ok) return;
-
-      const dataMesas = await resMesas.json();
-      const dataSesiones = await resSesiones.json();
-      setMesas(dataMesas.sort((a, b) => a.id.localeCompare(b.id)));
-      setSesionesActivas(dataSesiones.filter(s => ['solicitada', 'activa', 'finalizada_alumno'].includes(s.estado_sesion)));
-    } catch (e) { 
-      console.error(e); 
-    } finally { 
-      setCargando(false); 
-    }
-  }, []);
-
-  // Carga al montar y cada vez que llega un evento SSE (sin polling)
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
-    cargarDatos();
-  }, [cargarDatos, version]);
+  // Carga paralela de mesas y sesiones activas; se repite con cada evento SSE
+  const { datos, cargando, error, recargar } = useCarga(async () => {
+    const [resMesas, resSesiones] = await Promise.all([
+      apiFetch('/api/mesas', { auth: false }),
+      apiFetch('/api/sesiones')
+    ]);
+    if (!resMesas.ok || !resSesiones.ok) throw new Error('No se pudo cargar el mapa de mesas.');
+    const dataMesas = await resMesas.json();
+    const dataSesiones = await resSesiones.json();
+    return {
+      mesas: dataMesas.sort((a, b) => a.id.localeCompare(b.id)),
+      sesionesActivas: dataSesiones.filter(s => ['solicitada', 'activa', 'finalizada_alumno'].includes(s.estado_sesion))
+    };
+  }, version);
+  const mesas = datos?.mesas ?? [];
+  const sesionesActivas = datos?.sesionesActivas ?? [];
 
   // Retorna el esquema de color adecuado para representar el estado en el mapa
   const obtenerColorMesa = (est) => {
@@ -78,7 +60,6 @@ export default function ResumenMesas() {
   const handleGuardarCambios = async () => {
     setGuardando(true);
     try {
-      const tokenActual = localStorage.getItem('token');
       const kitJSON = { _usar_timer: editUsarTimer, _minutos_antes: editMinutosAntes };
       
       editKitList.forEach(item => {
@@ -91,12 +72,9 @@ export default function ResumenMesas() {
         }
       });
 
-      const res = await fetch(`${API_URL}/api/mesas/${mesaSeleccionada.mesa.id}`, {
+      const res = await apiFetch(`/api/mesas/${mesaSeleccionada.mesa.id}`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${tokenActual}` 
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           notas_mantenimiento: editNotas,
           kit_accesorios: kitJSON 
@@ -108,7 +86,7 @@ export default function ResumenMesas() {
         throw new Error(errorData.error || `Error del servidor: ${res.status}`);
       }
       
-      cargarDatos();
+      recargar();
       setMesaSeleccionada(null);
     } catch (error) {
       alert(error.message);
@@ -181,6 +159,8 @@ export default function ResumenMesas() {
           ))}
         </div>
       </div>
+
+      <EstadoCarga cargando={cargando} error={error} texto="Cargando mapa de mesas..." />
 
       {/* Grid del mapa de mesas físico */}
       <div className={styles.gridMesas}>

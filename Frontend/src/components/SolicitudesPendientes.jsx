@@ -1,64 +1,39 @@
-import { useState, useEffect, useCallback } from 'react';
-import { API_URL } from '../config/api';
+import { apiFetch } from '../config/sesion';
 import { useVersionTiempoReal } from '../context/tiempoReal';
+import { useCarga } from '../hooks/useCarga';
 import styles from './SolicitudesPendientes.module.css';
 
 export default function SolicitudesPendientes() {
   const version = useVersionTiempoReal();
-  const [solicitudes, setSolicitudes] = useState([]);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState(null);
-  const token = localStorage.getItem('token');
-
-  // Obtiene la lista de solicitudes con estado 'solicitada' desde el backend
-  const obtenerSolicitudes = useCallback(async (mostrarCarga = true) => {
-    try {
-      if (mostrarCarga) setCargando(true);
-      const respuesta = await fetch(`${API_URL}/api/sesiones?estado=solicitada`, {
-        method: 'GET',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-      });
-      const datos = await respuesta.json();
-      if (!respuesta.ok) throw new Error(datos.error || 'Error del servidor'); 
-      setSolicitudes(datos);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setCargando(false);
-    }
-  }, [token]);
-
-  // Carga al montar y cada vez que llega un evento SSE (sin polling)
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
-    obtenerSolicitudes(false);
-  }, [obtenerSolicitudes, version]);
+  const { datos, cargando, error, recargar } = useCarga(async () => {
+    const respuesta = await apiFetch('/api/sesiones?estado=solicitada', {
+      headers: { 'Content-Type': 'application/json' }
+    });
+    const lista = await respuesta.json();
+    if (!respuesta.ok) throw new Error(lista.error || 'Error del servidor');
+    return lista;
+  }, version);
+  const solicitudes = datos ?? [];
 
   // Gestiona la aprobación o rechazo de una sesión pendiente
   const procesarSolicitud = async (idSesion, accion) => {
     try {
-      const respuesta = await fetch(`${API_URL}/api/sesiones/${idSesion}/${accion}`, { 
-        method: 'PUT',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const respuesta = await apiFetch(`/api/sesiones/${idSesion}/${accion}`, { method: 'PUT' });
       if (!respuesta.ok) throw new Error(`Error al ${accion} la solicitud`);
-      obtenerSolicitudes(false);
+      recargar();
     } catch (err) {
       alert(err.message);
     }
   };
 
-  if (cargando && solicitudes.length === 0) return <div className={styles.statusMsg}>Cargando solicitudes...</div>;
+  if (cargando) return <div className={styles.statusMsg}>Cargando solicitudes...</div>;
   if (error) return <div className={styles.errorMsg}>Error: {error}</div>;
 
   return (
     <div className={styles.container}>
       <div className={styles.header}>
         <h2>Solicitudes Pendientes</h2>
-        <button className={styles.btnRefresh} onClick={() => obtenerSolicitudes(true)}>
+        <button className={styles.btnRefresh} onClick={() => recargar()}>
           🔄 Actualizar
         </button>
       </div>
