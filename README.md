@@ -1,42 +1,178 @@
-# LabControl UG - Sistema de Gestión de Laboratorios
+# LabControl UG
 
-## Descripción del Proyecto
+Sistema web para controlar el uso de las mesas de trabajo de los laboratorios de la División de Ingenierías del Campus Irapuato-Salamanca (DICIS) de la Universidad de Guanajuato. Nació como proyecto de servicio social.
 
-LabControl UG es un sistema Fullstack diseñado para automatizar y auditar el préstamo de equipo, el monitoreo de espacios y la generación de bitácoras en los laboratorios de ingeniería de la División de Ingenierías (DICIS) de la Universidad de Guanajuato. 
+## El problema
 
-El sistema centraliza la gestión del inventario físico, validando el estado del hardware (osciloscopios, multímetros, generadores) mediante mecanismos de seguridad y garantizando la trazabilidad de su uso en tiempo real.
+En el laboratorio de mediciones, el préstamo de mesas y equipo (osciloscopios, multímetros, generadores, fuentes) se llevaba en papel: quién usó qué mesa, a qué hora, con qué equipo en qué estado y quién lo recibió. Eso dificulta saber en tiempo real qué mesas están libres, detectar equipo dañado y reconstruir quién lo usó cuando algo falla.
 
-## Características Principales
+LabControl UG sustituye la bitácora en papel por un flujo digital: el alumno escanea el código QR de su mesa, el administrador aprueba la solicitud y, al terminar, ambos dejan registrado el estado del equipo.
 
-* **Monitoreo en Tiempo Real:** Dashboard administrativo para visualizar el estado de las mesas (Disponibles, Ocupadas, En Revisión) basado en arquitectura de polling.
-* **Validación de Hardware Integrada:** Sistema de checklist obligatorio para reportar el estado de los equipos al inicio y término de cada sesión práctica.
-* **Seguridad y Control de Acceso:** Generación dinámica de NIPs de sesión para bloquear la interfaz de la mesa, evitando manipulaciones por usuarios no autorizados.
-* **Generación Dinámica de Códigos QR:** Creación de identificadores físicos escaneables para la asignación rápida de espacios.
-* **Automatización de Bitácoras:** Exportación de reportes tabulares estructurados, integrando firmas digitales del personal administrativo en turno.
-* **Gestión de Roles:** Sistema de autenticación con jerarquía de permisos para Administradores y Super Administradores.
+## Funcionalidades
 
-## Tecnologías Utilizadas
+- **Solicitud por QR:** cada mesa tiene un código QR que abre la vista del alumno (`/mesa/:id`).
+- **Aprobación del administrador:** las peticiones esperan 5 minutos; si nadie las aprueba, expiran y la mesa se libera sola.
+- **Checklist de equipo:** el alumno registra el estado del osciloscopio y multímetros al entrar, y el administrador al cerrar la sesión.
+- **NIP de sesión** de 4 dígitos para bloquear la pantalla de la mesa.
+- **Corte automático de clase:** un proceso del backend pasa la sesión a revisión 15 o 10 minutos antes de que termine cada bloque de 2 horas (08:00 a 18:00, zona `America/Mexico_City`), configurable por mesa.
+- **Panel de administración:** resumen de mesas, solicitudes pendientes, mesas activas, inventario, catálogo de modelos de equipo e historial paginado con filtros por mesa, fecha y semestre.
+- **Notificaciones en tiempo real** de cambios de sesión mediante Supabase Realtime.
+- **Firma digital** del administrador, guardada en Supabase Storage, para los reportes.
+- **Roles:** `admin` y `super_admin` (gestión de administradores y del catálogo de modelos).
 
-**Frontend:**
-* React (Vite)
-* React Router DOM
-* CSS Modules
-* QRCode.react
+## Stack
 
-**Backend & Base de Datos:**
-* Node.js con Express
-* Supabase (PostgreSQL)
-* Supabase Storage (Manejo de almacenamiento en la nube)
+| Capa | Tecnología |
+|---|---|
+| Frontend | React 19, Vite, React Router, CSS Modules, `qrcode.react`, `react-hot-toast` |
+| Backend | Node.js (ES modules), Express 5, `@supabase/supabase-js` |
+| Datos | Supabase: PostgreSQL, Auth, Storage y Realtime |
+| CI | GitHub Actions |
+| Despliegue | Render (servicio web único) |
 
-## Arquitectura del Sistema
+## Arquitectura
 
-El proyecto emplea una estructura lógica dividida en dos capas principales:
+```mermaid
+flowchart LR
+    Alumno["Alumno (móvil, QR)"] -->|HTTPS| Web
+    Admin["Administrador (escritorio)"] -->|HTTPS| Web
 
-* `/frontend`: Aplicación web responsiva, optimizada tanto para dispositivos móviles (vista de alumnos) como para entornos de escritorio (panel administrativo).
-* `/backend`: API RESTful estructurada bajo el patrón de diseño Controlador-Servicio-Repositorio para garantizar la escalabilidad y una comunicación segura con la base de datos relacional.
+    subgraph Render["Render: servicio web único"]
+        Web["Express: API REST /api/* y archivos estáticos de Frontend/dist"]
+        Cron["Limpieza automática cada 15 s: peticiones vencidas y corte de clase"]
+    end
 
-## Instalación y Configuración Local
+    Web --> Cron
+    Web -->|supabase-js| DB[("Supabase PostgreSQL")]
+    Cron -->|supabase-js| DB
+    Web -->|createUser / deleteUser| Auth["Supabase Auth"]
+    Admin -.->|login, Realtime y Storage| Auth
+    Admin -.->|Realtime: sesiones_laboratorio| DB
+    Admin -.->|firma digital| Storage["Supabase Storage: firmas_admin"]
+```
 
-1. Clonar el repositorio:
-   ```bash
-   git clone [https://github.com/Eladio1234/LabControl-UG.git](https://github.com/Eladio1234/LabControl-UG.git)
+El backend sigue el patrón Controlador, Servicio y Repositorio. En producción Express sirve también el build del frontend, por lo que se despliega como un solo servicio.
+
+## Estructura del repositorio
+
+```
+.
+├── Backend/            API Express
+│   └── src/
+│       ├── config/         Cliente de Supabase
+│       ├── controllers/    Entrada/salida HTTP
+│       ├── middlewares/    verificarAdmin, verificarSuperAdmin
+│       ├── repositories/   Acceso a Supabase
+│       ├── routes/         /api/mesas, /api/modelos, /api/sesiones, /api/admins
+│       └── services/       Lógica de negocio y cron de limpieza
+├── Frontend/           SPA React + Vite
+│   └── src/
+│       ├── components/     Inventario, historial, modales, gestión
+│       ├── config/         URL de la API y de Supabase
+│       └── views/          Login, AdminDashboard, VistaAlumno
+├── database/           Esquema SQL, RLS y datos demo (ver database/README.md)
+├── docs/               Backlog del Sprint 1 y capturas
+├── .github/workflows/  CI
+└── render.yaml         Blueprint de despliegue en Render
+```
+
+## Puesta en marcha local
+
+Requisitos: Node.js 22 (el que usa el CI) y un proyecto de Supabase.
+
+### 1. Base de datos
+
+Crea un proyecto en Supabase y aplica los scripts de `database/` en el orden indicado en [`database/README.md`](database/README.md) (`schema.sql`, `rls.sql`, `rls_compat_backend_anon.sql`, `storage.sql` y, opcionalmente, `seed.sql` con datos demo).
+
+### 2. Backend
+
+```bash
+cd Backend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Variables de `Backend/.env`:
+
+| Variable | Descripción |
+|---|---|
+| `SUPABASE_URL` | URL del proyecto Supabase |
+| `SUPABASE_ANON_KEY` | Clave anon |
+| `SUPABASE_SERVICE_KEY` | Clave `service_role` (solo backend, nunca en el frontend) |
+| `PORT` | Puerto de la API (por defecto 3000) |
+| `LAB_TIMEZONE` | Zona horaria para el corte de clase (por defecto `America/Mexico_City`) |
+| `TZ` | Zona horaria del proceso |
+| `NODE_ENV` | `development` o `production` |
+
+### 3. Frontend
+
+```bash
+cd Frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Variables de `Frontend/.env`:
+
+| Variable | Descripción |
+|---|---|
+| `VITE_SUPABASE_URL` | URL del proyecto Supabase |
+| `VITE_SUPABASE_ANON_KEY` | Clave anon |
+| `VITE_API_URL` | URL del backend (por defecto `http://localhost:3000` en desarrollo) |
+| `VITE_ALUMNO_APP_URL` | URL base que se codifica en los QR (por defecto, el origen actual) |
+
+El login de administración está en `/auth-lab-dicis-0`. No subas nunca archivos `.env`: están ignorados por `.gitignore`.
+
+## Scripts
+
+| Paquete | Comando | Acción |
+|---|---|---|
+| Backend | `npm run dev` | Servidor con recarga (nodemon) |
+| Backend | `npm start` | Servidor en producción |
+| Frontend | `npm run dev` | Servidor de desarrollo de Vite |
+| Frontend | `npm run build` | Build de producción en `Frontend/dist` |
+| Frontend | `npm run lint` | ESLint |
+| Frontend | `npm run preview` | Vista previa del build |
+
+## Integración continua
+
+El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre en cada push a `main` y en cada pull request, con Node 22:
+
+- **Frontend:** `npm ci`, `npm run lint` y `npm run build`.
+- **Backend:** `npm ci`.
+
+## Despliegue en Render
+
+[`render.yaml`](render.yaml) define un servicio web `labcontrol-ug` (plan gratuito):
+
+1. En Render, crea un **Blueprint** apuntando a este repositorio.
+2. Captura las variables marcadas como secretas: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`. Las `VITE_*` se leen al compilar el frontend.
+3. Render instala dependencias, compila el frontend y arranca `npm --prefix Backend start`. El health check es `/api/health`.
+
+## Capturas
+
+Las imágenes se guardan en `docs/capturas/`. Pendientes de agregar:
+
+| Pantalla | Archivo |
+|---|---|
+| Login de administración | `docs/capturas/login.png` |
+| Resumen de mesas | `docs/capturas/resumen-mesas.png` |
+| Solicitudes pendientes y mesas activas | `docs/capturas/mesas-activas.png` |
+| Vista del alumno (QR) | `docs/capturas/vista-alumno.png` |
+| Inventario y alta de mesa con QR | `docs/capturas/inventario.png` |
+| Historial de sesiones | `docs/capturas/historial.png` |
+
+<!-- Cuando existan, reemplaza la tabla por: ![Resumen de mesas](docs/capturas/resumen-mesas.png) -->
+
+## Equipo
+
+Proyecto de servicio social en DICIS, Universidad de Guanajuato. Colaboradores que aparecen en el historial de git:
+
+- **Luis Eladio Zarate Gomez** (`Eladio1234`): autor del repositorio original, [Eladio1234/LabControl-UG](https://github.com/Eladio1234/LabControl-UG).
+- **ferchoesty-max**: mantiene este fork, [ferchoesty-max/LabControl-UG](https://github.com/ferchoesty-max/LabControl-UG).
+
+## Licencia
+
+El repositorio no incluye un archivo de licencia. Hasta que el equipo defina una, todos los derechos quedan reservados. (Los `package.json` declaran `ISC` en el Backend, sin archivo `LICENSE`.)
