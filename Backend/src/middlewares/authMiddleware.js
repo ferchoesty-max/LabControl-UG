@@ -51,7 +51,7 @@ export const verificarAdmin = async (req, res, next) => {
     req.admin = { id: user.id, rol: perfil.rol };
 
     next();
-  } catch (error) {
+  } catch {
     res.status(500).json({
       error: 'Error interno en la autenticación.'
     });

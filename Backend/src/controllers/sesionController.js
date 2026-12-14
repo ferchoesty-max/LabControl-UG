@@ -2,6 +2,8 @@ import { sesionService } from '../services/sesionService.js';
 import { supabase } from '../config/supabase.js';
 import { ocultarNip } from '../services/nipService.js';
 import { publicarEvento } from '../services/eventosService.js';
+import { sesionRepository } from '../repositories/sesionRepository.js';
+import { generarBitacoraPdf, descargarFirma } from '../services/bitacoraPdfService.js';
 import { responderError } from '../middlewares/errorHandler.js';
 
 export const sesionController = {
@@ -159,6 +161,32 @@ export const sesionController = {
       } else {
         res.status(200).json(ocultarNip(resultado.data));
       }
+    } catch (error) {
+      responderError(res, error, 500);
+    }
+  },
+
+  // Exporta la bitácora del rango como PDF, firmada por el admin que la genera
+  async exportarBitacoraPdf(req, res) {
+    try {
+      const q = req.validQuery;
+      const sesiones = await sesionRepository.obtenerParaBitacora(q);
+      const { data: perfil } = await supabase
+        .from('perfiles_admin')
+        .select('nombre_completo, firma_url')
+        .eq('id', req.admin.id)
+        .maybeSingle();
+      const pdf = await generarBitacoraPdf({
+        sesiones, desde: q.desde, hasta: q.hasta, mesaId: q.mesa_id,
+        admin: perfil, firma: await descargarFirma(perfil?.firma_url)
+      });
+
+      res.set({
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="bitacora_${q.desde}_${q.hasta}.pdf"`,
+        'Cache-Control': 'no-store'
+      });
+      res.status(200).send(pdf);
     } catch (error) {
       responderError(res, error, 500);
     }

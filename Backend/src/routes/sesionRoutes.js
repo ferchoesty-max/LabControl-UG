@@ -44,6 +44,14 @@ router.put(
   sesionController.liberar
 );
 
+// Antes de '/:id' para que 'bitacora.pdf' no se interprete como un id.
+router.get(
+  '/bitacora.pdf',
+  verificarAdmin,
+  validar({ query: s.queryBitacoraPdf }),
+  sesionController.exportarBitacoraPdf
+);
+
 // Debe mantenerse después de las rutas específicas para evitar conflictos con /:id
 router.get('/:id', validar({ params: s.paramsId }), sesionController.obtenerUna);
 

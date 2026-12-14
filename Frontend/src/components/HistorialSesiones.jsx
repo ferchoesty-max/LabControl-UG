@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { API_URL } from '../config/api';
+import { exportarBitacoraPdf } from '../utils/exportarBitacoraPdf';
 import styles from './HistorialSesiones.module.css';
 
 const STORAGE_KEY_SEMESTRES = 'labcontrol_semestres_registrados';
@@ -326,6 +327,13 @@ export default function HistorialSesiones() {
           
           <button onClick={imprimirReporte} className={styles.btnImprimir}>
             🖨️ Imprimir Formato
+          </button>
+          <button
+            type="button"
+            className={styles.btnImprimir}
+            onClick={() => exportarBitacoraPdf({ token, semestre: semestreFiltro, fecha: fechaFiltro, mesaId: mesaFiltro }).catch((e) => window.alert(e.message))}
+          >
+            Exportar PDF
           </button>
         </div>
       </div>
