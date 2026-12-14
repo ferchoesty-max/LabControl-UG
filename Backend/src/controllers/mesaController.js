@@ -1,5 +1,4 @@
 import { mesaService } from '../services/mesaService.js';
-import { supabase } from '../config/supabase.js';
 
 export const mesaController = {
   async obtenerMesas(req, res) {
@@ -39,24 +38,13 @@ export const mesaController = {
     try {
       const { id } = req.params;
 
-      // Actualizar la mesa con los datos recibidos desde el frontend
-      const { data, error } = await supabase
-        .from('mesas')
-        .update(req.body)
-        .eq('id', id)
-        .select();
-
-      if (error) {
-        throw error;
-      }
+      const data = await mesaService.editarMesa(id, req.body);
 
       res.status(200).json({
         mensaje: 'Mesa actualizada con éxito',
         data
       });
     } catch (error) {
-      console.log(req.body);
-      console.error('🔴 Error al actualizar mesa:', error);
       res.status(400).json({ error: error.message });
     }
   }

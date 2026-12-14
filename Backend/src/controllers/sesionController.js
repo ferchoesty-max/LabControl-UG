@@ -83,8 +83,7 @@ export const sesionController = {
         osc2,
         mult1,
         mult2,
-        nota_admin,
-        admin_id
+        nota_admin
       } = req.body;
 
       const horaActual = new Date().toISOString();
@@ -93,7 +92,7 @@ export const sesionController = {
         .from('sesiones_laboratorio')
         .update({
           estado_sesion: 'cerrada',
-          admin_id,
+          admin_id: req.admin.id,
           nota_admin: nota_admin || null,
           hora_salida: horaActual,
           osc1_salida: osc1,

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { mesaController } from '../controllers/mesaController.js';
-import { verificarAdmin, verificarSuperAdmin } from '../middlewares/authMiddleware.js';
+import { verificarAdmin } from '../middlewares/authMiddleware.js';
 
 const router = Router();
 

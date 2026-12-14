@@ -1,4 +1,8 @@
 import { adminService } from '../services/adminService.js';
+import { pick } from '../utils/pick.js';
+
+const CAMPOS_PROPIOS = ['firma_url'];
+const CAMPOS_SUPER_ADMIN = ['nombre_completo', 'rol', 'firma_url'];
 
 export const adminController = {
   async obtenerAdmins(req, res) {
@@ -22,7 +26,14 @@ export const adminController = {
   async actualizarAdmin(req, res) {
     try {
       const { id } = req.params;
-      const adminActualizado = await adminService.editarAdmin(id, req.body);
+      const esSuperAdmin = req.admin.rol === 'super_admin';
+
+      if (!esSuperAdmin && id !== req.admin.id) {
+        return res.status(403).json({ error: 'Solo puedes editar tu propio perfil.' });
+      }
+
+      const datos = pick(req.body, esSuperAdmin ? CAMPOS_SUPER_ADMIN : CAMPOS_PROPIOS);
+      const adminActualizado = await adminService.editarAdmin(id, datos);
       res.status(200).json({ mensaje: 'Perfil actualizado correctamente', data: adminActualizado });
     } catch (error) {
       res.status(400).json({ error: error.message });

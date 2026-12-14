@@ -4,12 +4,18 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseKey = process.env.SUPABASE_ANON_KEY;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_KEY;
 
-if (!supabaseUrl || !supabaseKey || !supabaseServiceKey) {
-  console.error("ERROR: Faltan las credenciales de Supabase en el archivo .env");
+if (!supabaseUrl || !supabaseServiceKey) {
+  console.error('ERROR: Faltan SUPABASE_URL o SUPABASE_SERVICE_KEY en el archivo .env');
 }
 
-export const supabase = createClient(supabaseUrl, supabaseKey);
-export const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+// El backend usa SIEMPRE la clave service_role (omite RLS). La autorización
+// real la hacen los middlewares (JWT + rol). Nunca se usa la clave anon aquí
+// ni se expone esta clave al frontend.
+export const supabase = createClient(supabaseUrl, supabaseServiceKey, {
+  auth: { persistSession: false, autoRefreshToken: false }
+});
+
+// Alias histórico: mismo cliente service_role (usado para auth.admin.*).
+export const supabaseAdmin = supabase;

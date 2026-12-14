@@ -10,7 +10,13 @@ export const verificarAdmin = async (req, res, next) => {
       });
     }
 
-    const token = authHeader.split(' ')[1];
+    const [esquema, token] = authHeader.split(' ');
+
+    if (esquema !== 'Bearer' || !token) {
+      return res.status(401).json({
+        error: 'Token inválido o sesión expirada.'
+      });
+    }
 
     const {
       data: { user },
@@ -25,7 +31,7 @@ export const verificarAdmin = async (req, res, next) => {
 
     const { data: perfil, error: perfilError } = await supabase
       .from('perfiles_admin')
-      .select('rol')
+      .select('id, rol')
       .eq('id', user.id)
       .single();
 
@@ -42,7 +48,7 @@ export const verificarAdmin = async (req, res, next) => {
     }
 
     // Guardar el perfil para usarlo en los siguientes middlewares o controladores
-    req.admin = perfil;
+    req.admin = { id: user.id, rol: perfil.rol };
 
     next();
   } catch (error) {

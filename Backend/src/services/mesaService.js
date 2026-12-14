@@ -1,4 +1,12 @@
 import { mesaRepository } from '../repositories/mesaRepository.js';
+import { pick } from '../utils/pick.js';
+
+// Lista blanca de columnas editables. Excluye estado_actual (lo gobierna el
+// flujo de sesiones) y created_at.
+const CAMPOS_MESA = [
+  'numero_mesa', 'kit_accesorios', 'notas_mantenimiento',
+  'osciloscopio_id', 'generador_id', 'fuente_id', 'multimetro1_id', 'multimetro2_id'
+];
 
 // Kit de accesorios asignado por defecto a cada mesa (basado en formato oficial DICIS)
 const KIT_POR_DEFECTO = {
@@ -79,7 +87,8 @@ export const mesaService = {
 
     // Asignar el kit por defecto si no se proporciona uno
     const datosFinales = {
-      ...datos,
+      id: datos.id,
+      ...pick(datos, CAMPOS_MESA),
       kit_accesorios: datos.kit_accesorios || KIT_POR_DEFECTO
     };
 
@@ -97,6 +106,6 @@ export const mesaService = {
       throw new Error('La mesa que intentas editar no existe');
     }
 
-    return await mesaRepository.actualizar(id, datos);
+    return await mesaRepository.actualizar(id, pick(datos, CAMPOS_MESA));
   }
 };
