@@ -39,10 +39,20 @@
 
 /* Tipografía y Textos */
 .iconoGrande {
-  font-size: 4rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   margin-bottom: 1rem;
-  /* Efecto de brillo en el icono */
-  filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.3));
+}
+
+.spinnerIcon {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 .tituloCentrado {
@@ -127,91 +137,89 @@
 
 /* NIP y Bloqueo */
 .inputNip {
-  /* Fuente tipo terminal para los números */
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 2.5rem;
-  letter-spacing: 1rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 2.25rem;
+  letter-spacing: 0.75rem;
   text-align: center;
   width: 100%;
-  max-width: 250px;
-  padding: 1rem;
+  max-width: 240px;
+  min-height: 52px;
+  padding: 0.85rem 1rem;
   border-radius: 8px;
   border: 2px solid #94a3b8;
-  background-color: #f1f5f9;
-  color: #1e3a8a;
+  background-color: #f8fafc;
+  color: #1e3a5f;
   margin-bottom: 1rem;
   box-sizing: border-box;
   outline: none;
-  transition: all 0.3s ease;
+  transition: all 0.18s ease;
 }
 
 .inputNip:focus {
   border-color: #2563eb;
   background-color: #fff;
-  box-shadow: 0 0 15px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
 }
 
 .errorText {
-  color: #ef4444;
-  font-weight: bold;
+  color: #b91c1c;
+  font-weight: 600;
   margin: 0 0 1rem 0;
 }
 
 /* Botones */
 .btnSubmit, .btnSubmitForm, .btnSubmitRegistro {
   width: 100%;
-  padding: 1rem;
+  min-height: 46px;
+  padding: 0.9rem 1.25rem;
   border-radius: 8px;
-  /* Degradado tecnológico moderno */
-  background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+  background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
   color: #fff;
-  font-size: 1.1rem;
-  font-weight: bold;
-  letter-spacing: 0.5px;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
   border: none;
   cursor: pointer;
-  box-shadow: 0 4px 14px 0 rgba(59, 130, 246, 0.39);
-  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(30, 58, 95, 0.22);
+  transition: all 0.18s ease;
 }
 
-.btnSubmitRegistro {
-  margin-top: -5rem;
-}
-
-.btnSubmit:hover, .btnSubmitForm:hover, .btnSubmitRegistro:hover {
-  background: linear-gradient(135deg, #172554 0%, #2563eb 100%);
-  box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
-  transform: translateY(-2px);
+.btnSubmit:hover, .btnSubmitForm:hover, .btnSubmitRegistro:hover:not(:disabled) {
+  background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
+  transform: translateY(-1px);
 }
 
 .btnSubmitRegistro:disabled {
   background: #cbd5e1;
   box-shadow: none;
-  color: #64748b;
+  color: #475569;
   cursor: not-allowed;
   transform: none;
 }
 
 .btnPeligro {
   width: 100%;
-  padding: 1rem;
+  min-height: 46px;
+  padding: 0.9rem 1.25rem;
   border-radius: 8px;
-  background: linear-gradient(135deg, #991b1b 0%, #ef4444 100%);
+  background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
   color: #fff;
-  font-size: 1.1rem;
-  font-weight: bold;
-  letter-spacing: 0.5px;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
   border: none;
   cursor: pointer;
-  box-shadow: 0 4px 14px 0 rgba(239, 68, 68, 0.39);
-  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+  transition: all 0.18s ease;
   margin-top: 1.5rem;
 }
 
 .btnPeligro:hover {
-  background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%);
-  box-shadow: 0 6px 20px rgba(239, 68, 68, 0.5);
-  transform: translateY(-2px);
+  background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 100%);
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.35);
+  transform: translateY(-1px);
 }
 
 /* Layout Formulario Validación (Checklist) */
@@ -313,19 +321,21 @@
 }
 
 .inputNipCreacion {
-  font-family: 'Courier New', Courier, monospace;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 1.5rem;
   letter-spacing: 0.5rem;
   text-align: center;
   width: 100%;
   max-width: 200px;
-  padding: 0.8rem;
+  min-height: 46px;
+  padding: 0.75rem;
   border-radius: 8px;
   border: 2px solid #38bdf8;
   box-sizing: border-box;
   color: #0c4a6e;
   font-weight: bold;
-  transition: all 0.3s ease;
+  transition: all 0.18s ease;
 }
 
 .inputNipCreacion:focus {
@@ -500,7 +510,7 @@
 
 .alertaTexto {
   margin: 0 0 0.5rem 0;
-  color: #e11d48;
+  color: #9f1239;
   font-size: 0.9rem;
 }
 
@@ -537,4 +547,23 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+.formularioRegistro .inputGroup {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 640px) {
+  .tarjetaCentrada,
+  .tarjetaAncha {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .headerPrincipal h1 {
+    font-size: 1.4rem;
+  }
+
+  .listaKit {
+    grid-template-columns: 1fr;
+  }
 }

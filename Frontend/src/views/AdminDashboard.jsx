@@ -1,4 +1,4 @@
-import { Toaster, toast } from 'react-hot-toast';
+import { toast } from 'react-hot-toast';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styles from './AdminDashboard.module.css';
@@ -46,7 +46,6 @@ export default function AdminDashboard() {
 
   return (
     <div className={styles.dashboardLayout}>
-      <Toaster position="top-right" reverseOrder={false} />
       {menuAbierto && (
         <div className={styles.overlay} onClick={() => setMenuAbierto(false)}></div>
       )}

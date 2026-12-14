@@ -1,3 +1,4 @@
+import { toast } from 'react-hot-toast';
 import { apiFetch } from '../config/sesion';
 import { useVersionTiempoReal } from '../context/tiempoReal';
 import { useCarga } from '../hooks/useCarga';
@@ -22,7 +23,7 @@ export default function SolicitudesPendientes() {
       if (!respuesta.ok) throw new Error(`Error al ${accion} la solicitud`);
       recargar();
     } catch (err) {
-      alert(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -34,7 +35,12 @@ export default function SolicitudesPendientes() {
       <div className={styles.header}>
         <h2>Solicitudes Pendientes</h2>
         <button className={styles.btnRefresh} onClick={() => recargar()}>
-          🔄 Actualizar
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: '6px' }}>
+            <polyline points="23 4 23 10 17 10" />
+            <polyline points="1 20 1 14 7 14" />
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+          </svg>
+          Actualizar
         </button>
       </div>
 

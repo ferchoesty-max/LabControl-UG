@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
+import { Toaster } from 'react-hot-toast';
 import { supabase } from './config/supabase';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
@@ -32,6 +33,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
       <Suspense fallback={<p role="status" style={{ padding: '2rem', textAlign: 'center' }}>Cargando...</p>}>
       <Routes>
         {/* Acceso público mediante QR de mesa */}

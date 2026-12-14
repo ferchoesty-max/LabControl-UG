@@ -189,7 +189,7 @@ export default function ModalMesa({ onClose, onSaveSuccess, mesaAEditar = null }
   return (
     <div className={styles.modalOverlay}>
       <div className={styles.modalContent}>
-        <button className={styles.btnClose} onClick={onClose}>&times;</button>
+        <button className={styles.btnClose} onClick={onClose} aria-label="Cerrar modal">&times;</button>
         <h2 className={styles.title}>{esEdicion ? `Editando Mesa ${form.numero}` : 'Registrar Mesa'}</h2>
 
         <form onSubmit={handleSubmit} className={styles.formContainer}>
@@ -325,6 +325,7 @@ export default function ModalMesa({ onClose, onSaveSuccess, mesaAEditar = null }
                     onClick={() => eliminarItemKit(idx)}
                     className={styles.btnRemoveKit}
                     title="Quitar material"
+                    aria-label="Quitar material"
                   >
                     &times;
                   </button>

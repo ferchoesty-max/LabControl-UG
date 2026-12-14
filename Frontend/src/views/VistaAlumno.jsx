@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
 import { API_URL } from '../config/api';
 import { useTiempoReal } from '../hooks/useTiempoReal';
 import styles from './VistaAlumno.module.css';
@@ -80,7 +81,13 @@ const EquipoCard = ({ equipo, tipo }) => {
       {equipo.imagen_url ? (
         <img src={equipo.imagen_url} alt={tipo} className={styles.equipoImg} />
       ) : (
-        <div className={styles.equipoIconoFallback}>🔬</div>
+        <div className={styles.equipoIconoFallback} aria-hidden="true">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="2" y="4" width="20" height="14" rx="2" />
+            <polyline points="5 12 8 12 10 8 13 15 15 11 19 11" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+          </svg>
+        </div>
       )}
       <span className={styles.equipoTipo}>{tipo}</span>
       <span className={styles.equipoModelo}>{equipo.marca} {equipo.nombre_modelo}</span>
@@ -215,8 +222,8 @@ export default function VistaAlumno() {
       cuentaRegresiva = setInterval(tick, 1000);
 
       timerExpulsion = setTimeout(() => {
-        alert("Tiempo límite de 10 minutos superado.");
-        window.location.reload(); 
+        toast.error("Tiempo límite de 10 minutos superado.");
+        setTimeout(() => window.location.reload(), 1200);
       }, 600000); 
     }
 
@@ -303,7 +310,7 @@ export default function VistaAlumno() {
 
   const handleEntradaSubmit = async (e) => {
     e.preventDefault();
-    if (formEntrada.nip.length !== 4) return alert("El NIP debe ser exactamente de 4 dígitos.");
+    if (formEntrada.nip.length !== 4) return toast.error("El NIP debe ser exactamente de 4 dígitos.");
     
     setEstado('cargando');
     try {
@@ -328,7 +335,7 @@ export default function VistaAlumno() {
       setDesbloqueado(true); 
       setEstado('activa');
     } catch (error) { 
-      alert(error.message); 
+      toast.error(error.message); 
       setEstado('formulario_entrada'); 
     }
   };
@@ -344,7 +351,7 @@ export default function VistaAlumno() {
       });
       setEstado('finalizado');
     } catch (error) { 
-      alert(error.message); 
+      toast.error(error.message); 
       setEstado('activa'); 
     }
   };
@@ -364,10 +371,14 @@ export default function VistaAlumno() {
           textAlign: 'center'
         }}
       >
-        <span style={{ fontSize: '0.75rem', fontWeight: 800, color: urgente ? '#991b1b' : '#1e40af', display: 'block', letterSpacing: '0.5px' }}>
-          ⏱️ TIEMPO RESTANTE DE LA SESIÓN (BLOQUE {infoClase.bloqueTexto})
+        <span style={{ fontSize: '0.75rem', fontWeight: 800, color: urgente ? '#991b1b' : '#1e40af', display: 'inline-flex', alignItems: 'center', gap: '6px', letterSpacing: '0.5px' }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+          TIEMPO RESTANTE DE LA SESIÓN (BLOQUE {infoClase.bloqueTexto})
         </span>
-        <span style={{ fontSize: '1.8rem', fontFamily: 'monospace', fontWeight: 800, color: urgente ? '#dc2626' : '#1e3a8a', display: 'block', margin: '0.2rem 0' }}>
+        <span style={{ fontSize: '1.8rem', fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums', fontWeight: 800, color: urgente ? '#dc2626' : '#1e3a8a', display: 'block', margin: '0.2rem 0' }}>
           {formatearCuentaRegresiva(infoClase.segundosRestantes)}
         </span>
         <span style={{ fontSize: '0.78rem', color: '#475569' }}>
@@ -380,7 +391,12 @@ export default function VistaAlumno() {
   if (estado === 'finalizado') return (
     <div className={styles.pantallaCompleta}>
       <div className={styles.tarjetaCentrada}>
-        <div className={styles.iconoGrande}>👋</div>
+        <div className={styles.iconoGrande} style={{ color: '#059669' }} aria-hidden="true">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <polyline points="22 4 12 14.01 9 11.01" />
+          </svg>
+        </div>
         <h3 className={styles.tituloCentrado}>Práctica en Modo Revisión</h3>
         <p className={styles.textoSecundario}>
           Mesa {mesaId.replace(/MESA[-_ ]?/i, '')} lista para revisión del administrador. Una vez liberada quedará disponible para el siguiente bloque de clase.
@@ -394,7 +410,12 @@ export default function VistaAlumno() {
       return (
         <div className={styles.pantallaCompleta}>
           <div className={styles.tarjetaCentrada}>
-            <div className={styles.iconoGrande}>🔒</div>
+            <div className={styles.iconoGrande} style={{ color: '#1e3a5f' }} aria-hidden="true">
+              <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </div>
             <h3 className={styles.tituloCentrado}>Mesa Protegida</h3>
             {renderContadorClase()}
             <p className={styles.textoSecundario}>Ingresa el NIP de tu equipo para retomar la práctica.</p>
@@ -442,7 +463,11 @@ export default function VistaAlumno() {
     return (
       <div className={styles.pantallaCompleta}>
         <div className={styles.tarjetaCentrada}>
-          <div className={styles.iconoGrande}>🔬</div>
+          <div className={styles.iconoGrande} style={{ color: '#2563eb' }} aria-hidden="true">
+            <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+            </svg>
+          </div>
           <h3 className={styles.tituloCentrado}>Sesión en Curso</h3>
           {renderContadorClase()}
           <div className={styles.seccionObservaciones}>
@@ -456,7 +481,11 @@ export default function VistaAlumno() {
               className={styles.textareaForm}
             />
             <button onClick={handleLiberar} className={styles.btnPeligro}>
-              ⏹️ Terminar Práctica
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: '8px' }}>
+                <circle cx="12" cy="12" r="10" />
+                <rect x="9" y="9" width="6" height="6" />
+              </svg>
+              Terminar Práctica
             </button>
           </div>
         </div>
@@ -467,7 +496,12 @@ export default function VistaAlumno() {
   if (estado === 'esperando_admin') return (
     <div className={styles.pantallaCompleta}>
       <div className={styles.tarjetaCentrada}>
-        <div className={styles.iconoGrande}>⏳</div>
+        <div className={styles.iconoGrande} style={{ color: '#b45309' }} aria-hidden="true">
+          <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+        </div>
         <h3 className={styles.tituloCentrado}>Petición Enviada</h3>
         {renderContadorClase()}
         <p className={styles.textoSecundario}>Por favor, dirígete con el administrador para que asigne tu mesa.</p>
@@ -567,9 +601,20 @@ export default function VistaAlumno() {
 
   if (estado === 'cargando') return (
     <div className={styles.pantallaCompleta}>
-      <div style={{ textAlign: 'center' }}>
-        <div className={styles.iconoGrande} style={{ fontSize: '3rem', color: '#3b82f6', marginBottom: '1rem' }}>⚙️</div>
-        <h3 style={{ color: '#1e3a8a', fontFamily: 'monospace', letterSpacing: '2px', margin: 0 }}>PROCESANDO...</h3>
+      <div style={{ textAlign: 'center' }} role="status">
+        <div className={styles.iconoGrande} style={{ color: '#2563eb', marginBottom: '1rem' }} aria-hidden="true">
+          <svg className={styles.spinnerIcon} width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="12" y1="2" x2="12" y2="6" />
+            <line x1="12" y1="18" x2="12" y2="22" />
+            <line x1="4.93" y1="4.93" x2="7.76" y2="7.76" />
+            <line x1="16.24" y1="16.24" x2="19.07" y2="19.07" />
+            <line x1="2" y1="12" x2="6" y2="12" />
+            <line x1="18" y1="12" x2="22" y2="12" />
+            <line x1="4.93" y1="19.07" x2="7.76" y2="16.24" />
+            <line x1="16.24" y1="7.76" x2="19.07" y2="4.93" />
+          </svg>
+        </div>
+        <h3 style={{ color: '#1e3a5f', fontFamily: 'var(--font-mono)', letterSpacing: '2px', margin: 0 }}>PROCESANDO...</h3>
         <p className={styles.textoCargando} style={{ padding: '0', marginTop: '0.5rem' }}>Por favor espera</p>
       </div>
     </div>
@@ -624,7 +669,12 @@ export default function VistaAlumno() {
             {datosMesa?.notas_mantenimiento && (
               <div className={styles.cajaAlerta}>
                 <p className={styles.alertaTexto}>
-                  ⚠️ <strong>Nota de Laboratorio:</strong> {datosMesa.notas_mantenimiento}
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: 'text-bottom', marginRight: '6px' }}>
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                    <line x1="12" y1="9" x2="12" y2="13" />
+                    <line x1="12" y1="17" x2="12.01" y2="17" />
+                  </svg>
+                  <strong>Nota de Laboratorio:</strong> {datosMesa.notas_mantenimiento}
                 </p>
                 <label className={styles.alertaCheckbox}>
                   <input 

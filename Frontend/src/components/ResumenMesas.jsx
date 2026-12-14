@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toast } from 'react-hot-toast';
 import { apiFetch } from '../config/sesion';
 import { useVersionTiempoReal } from '../context/tiempoReal';
 import { useCarga } from '../hooks/useCarga';
@@ -88,8 +89,9 @@ export default function ResumenMesas() {
       
       recargar();
       setMesaSeleccionada(null);
+      toast.success('Cambios guardados correctamente.');
     } catch (error) {
-      alert(error.message);
+      toast.error(error.message);
     } finally {
       setGuardando(false);
     }
@@ -184,7 +186,11 @@ export default function ResumenMesas() {
               
               {ses && (
                 <div className={styles.mesaUsuario}>
-                  👤 {ses.nombre_alumno.split(' ')[0]}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: '4px' }}>
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                  {ses.nombre_alumno.split(' ')[0]}
                 </div>
               )}
             </div>
@@ -199,7 +205,7 @@ export default function ResumenMesas() {
             
             <div className={styles.modalHeader}>
               <h3>Detalles Mesa {mesaSeleccionada.mesa.id.replace(/MESA[-_ ]?/i, '')}</h3>
-              <button onClick={() => setMesaSeleccionada(null)} className={styles.btnCerrarModal}>&times;</button>
+              <button onClick={() => setMesaSeleccionada(null)} className={styles.btnCerrarModal} aria-label="Cerrar detalles de mesa">&times;</button>
             </div>
             
             <div className={styles.equiposGrid}>
@@ -302,6 +308,7 @@ export default function ResumenMesas() {
                           onClick={() => eliminarItemKit(index)}
                           className={styles.btnEliminarKit}
                           title="Eliminar"
+                          aria-label="Eliminar accesorio"
                         >
                           &times;
                         </button>
