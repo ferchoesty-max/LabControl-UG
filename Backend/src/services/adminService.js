@@ -1,4 +1,4 @@
-import { supabase, supabaseAdmin } from '../config/supabase.js';
+import { supabaseAdmin } from '../config/supabase.js';
 import { adminRepository } from '../repositories/adminRepository.js';
 
 export const adminService = {
@@ -46,20 +46,16 @@ export const adminService = {
       throw new Error('Se requiere el ID del administrador');
     }
 
-    try {
-      // Eliminar primero el perfil y después el usuario de Auth
-      await adminRepository.eliminar(id);
+    // Eliminar primero el perfil y después el usuario de Auth
+    await adminRepository.eliminar(id);
 
-      const { error: authError } =
-        await supabaseAdmin.auth.admin.deleteUser(id);
+    const { error: authError } =
+      await supabaseAdmin.auth.admin.deleteUser(id);
 
-      if (authError) {
-        throw new Error(`Error de Auth: ${authError.message}`);
-      }
-
-      return true;
-    } catch (error) {
-      throw error;
+    if (authError) {
+      throw new Error(`Error de Auth: ${authError.message}`);
     }
+
+    return true;
   }
 };

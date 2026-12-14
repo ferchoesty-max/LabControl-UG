@@ -1,5 +1,7 @@
 # LabControl UG
 
+[![CI](https://github.com/ferchoesty-max/LabControl-UG/actions/workflows/ci.yml/badge.svg)](https://github.com/ferchoesty-max/LabControl-UG/actions/workflows/ci.yml)
+
 Sistema web para controlar el uso de las mesas de trabajo de los laboratorios de la División de Ingenierías del Campus Irapuato-Salamanca (DICIS) de la Universidad de Guanajuato. Nació como proyecto de servicio social.
 
 ## El problema

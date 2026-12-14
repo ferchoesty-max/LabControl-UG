@@ -45,9 +45,9 @@ export const obtenerConfigTimerMesa = (kitObj) => {
   if (!kitObj) return { usarTimer: true, minutosAntes: 15 };
   let obj = kitObj;
   if (typeof obj === 'string') {
-    try { obj = JSON.parse(obj); } catch (e) {}
+    try { obj = JSON.parse(obj); } catch { /* JSON inválido: se conserva el valor original */ }
     if (typeof obj === 'string') {
-      try { obj = JSON.parse(obj); } catch (e) {}
+      try { obj = JSON.parse(obj); } catch { /* JSON inválido: se conserva el valor original */ }
     }
   }
   if (typeof obj === 'object' && obj !== null) {
