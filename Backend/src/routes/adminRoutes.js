@@ -4,7 +4,7 @@ import { verificarAdmin, verificarSuperAdmin } from '../middlewares/authMiddlewa
 
 const router = Router();
 
-router.get('/', adminController.obtenerAdmins);
+router.get('/', verificarAdmin, adminController.obtenerAdmins);
 
 router.post(
   '/',
@@ -13,12 +13,9 @@ router.post(
   adminController.crearAdmin
 );
 
-router.put(
-  '/:id',
-  verificarAdmin,
-  verificarSuperAdmin,
-  adminController.actualizarAdmin
-);
+// Cualquier admin puede editar SU perfil (firma); el resto solo super_admin.
+// La regla fina vive en el controlador.
+router.put('/:id', verificarAdmin, adminController.actualizarAdmin);
 
 router.delete(
   '/:id',

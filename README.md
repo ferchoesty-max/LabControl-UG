@@ -82,7 +82,7 @@ Requisitos: Node.js 22 (el que usa el CI) y un proyecto de Supabase.
 
 ### 1. Base de datos
 
-Crea un proyecto en Supabase y aplica los scripts de `database/` en el orden indicado en [`database/README.md`](database/README.md) (`schema.sql`, `rls.sql`, `rls_compat_backend_anon.sql`, `storage.sql` y, opcionalmente, `seed.sql` con datos demo).
+Crea un proyecto en Supabase y aplica los scripts de `database/` en el orden indicado en [`database/README.md`](database/README.md) (`schema.sql`, `rls.sql`, `storage.sql` y, opcionalmente, `seed.sql` con datos demo).
 
 ### 2. Backend
 
@@ -98,7 +98,6 @@ Variables de `Backend/.env`:
 | Variable | Descripción |
 |---|---|
 | `SUPABASE_URL` | URL del proyecto Supabase |
-| `SUPABASE_ANON_KEY` | Clave anon |
 | `SUPABASE_SERVICE_KEY` | Clave `service_role` (solo backend, nunca en el frontend) |
 | `PORT` | Puerto de la API (por defecto 3000) |
 | `LAB_TIMEZONE` | Zona horaria para el corte de clase (por defecto `America/Mexico_City`) |
@@ -148,7 +147,7 @@ El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre en cada
 [`render.yaml`](render.yaml) define un servicio web `labcontrol-ug` (plan gratuito):
 
 1. En Render, crea un **Blueprint** apuntando a este repositorio.
-2. Captura las variables marcadas como secretas: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`. Las `VITE_*` se leen al compilar el frontend.
+2. Captura las variables marcadas como secretas: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`. Las `VITE_*` se leen al compilar el frontend.
 3. Render instala dependencias, compila el frontend y arranca `npm --prefix Backend start`. El health check es `/api/health`.
 
 ## Capturas

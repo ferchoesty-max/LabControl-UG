@@ -3,17 +3,13 @@
 -- Aplicar despues de schema.sql. Requiere auth.uid() de Supabase.
 --
 -- Modelo de acceso (estricto, "por defecto"):
---   * El Backend deberia usar la clave service_role (SUPABASE_SERVICE_KEY),
---     que omite RLS, para todo lo que escribe.
+--   * El Backend usa SIEMPRE la clave service_role (SUPABASE_SERVICE_KEY),
+--     que omite RLS, para todo (lectura y escritura).
 --   * El Frontend usa la clave anon + sesion del admin (rol authenticated)
 --     solo para: leer su perfil (Login/MiPerfil), suscribirse a Realtime
 --     de sesiones_laboratorio y subir su firma a Storage.
 --   * Lectura de mesas y modelos es publica (la vista del alumno por QR).
 --
--- IMPORTANTE: hoy los repositories del Backend usan la clave ANON
--- (supabase, no supabaseAdmin). Con solo este archivo, esas operaciones
--- seran rechazadas. Mientras el Backend no migre a service_role, aplica
--- tambien database/rls_compat_backend_anon.sql (menos seguro, transitorio).
 -- =====================================================================
 
 -- Funciones auxiliares. SECURITY DEFINER para consultar perfiles_admin
@@ -126,23 +122,36 @@ CREATE POLICY mesas_update ON mesas
 
 -- ---------------------------------------------------------------------
 -- sesiones_laboratorio
--- Los admins leen/actualizan (Realtime del dashboard necesita SELECT).
--- Los alumnos NO acceden directo: lo hacen via Backend (service_role),
--- porque la fila incluye el NIP.
+-- Solo lectura para admins (Realtime del dashboard necesita SELECT).
+-- TODAS las escrituras y el flujo del alumno pasan por el Backend
+-- (service_role, que omite RLS). Los clientes (anon/authenticated) no
+-- insertan ni actualizan sesiones.
+--
+-- nip_hash NUNCA debe llegar a un cliente (un NIP de 4 digitos se rompe
+-- por fuerza bruta offline en milisegundos). Tres capas:
+--   1. anon no tiene ningun privilegio sobre la tabla.
+--   2. authenticated solo tiene SELECT por columna, sin nip_hash (por eso
+--      un `select *` desde el cliente falla: hay que listar columnas).
+--   3. La publicacion Realtime excluye nip_hash (ver schema.sql).
 -- ---------------------------------------------------------------------
 DROP POLICY IF EXISTS sesiones_select ON sesiones_laboratorio;
 CREATE POLICY sesiones_select ON sesiones_laboratorio
   FOR SELECT TO authenticated
   USING ((SELECT public.es_admin()));
 
+-- Politicas de escritura de versiones anteriores (ya no se usan).
 DROP POLICY IF EXISTS sesiones_insert ON sesiones_laboratorio;
-CREATE POLICY sesiones_insert ON sesiones_laboratorio
-  FOR INSERT TO authenticated
-  WITH CHECK ((SELECT public.es_admin()));
-
 DROP POLICY IF EXISTS sesiones_update ON sesiones_laboratorio;
-CREATE POLICY sesiones_update ON sesiones_laboratorio
-  FOR UPDATE TO authenticated
-  USING ((SELECT public.es_admin()))
-  WITH CHECK ((SELECT public.es_admin()));
 -- Sin DELETE: la bitacora es de auditoria y no se borra.
+
+REVOKE ALL ON sesiones_laboratorio FROM anon, authenticated;
+GRANT SELECT (
+  id, mesa_id, nombre_alumno, nombre_profesor, materia, estado_sesion,
+  expira_en, hora_entrada, hora_salida,
+  osc1_entrada, osc2_entrada, mult1_entrada, mult2_entrada,
+  osc1_salida, osc2_salida, mult1_salida, mult2_salida,
+  nota_alumno, nota_admin, admin_id, created_at
+) ON sesiones_laboratorio TO authenticated;
+
+-- anon no necesita nada de perfiles_admin (RLS ya lo bloquea; se refuerza).
+REVOKE ALL ON perfiles_admin FROM anon;

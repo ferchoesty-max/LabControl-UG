@@ -50,10 +50,10 @@ describe('verificarAdmin', () => {
 
   it.each(['admin', 'super_admin'])('deja pasar y fija req.admin para rol %s', async (rol) => {
     auth.getUser = async () => ({ data: { user: { id: 'u1' } }, error: null });
-    encolar('perfiles_admin', { data: { rol }, error: null });
+    encolar('perfiles_admin', { data: { id: 'u1', rol }, error: null });
     const { req, next } = await correr({ authorization: 'Bearer ok' });
     expect(next).toHaveBeenCalled();
-    expect(req.admin).toEqual({ rol });
+    expect(req.admin).toEqual({ id: 'u1', rol });
   });
 
   it('500 si algo lanza una excepción', async () => {

@@ -75,21 +75,21 @@ FROM generate_series(1, 6) AS n
 ON CONFLICT (id) DO NOTHING;
 
 -- ---------------------------------------------------------------------
--- Sesiones de muestra (alumnos y profesores ficticios, NIP de ejemplo)
+-- Sesiones de muestra (alumnos y profesores ficticios; sin NIP: nip_hash queda NULL)
 -- ---------------------------------------------------------------------
 INSERT INTO sesiones_laboratorio (
-  id, mesa_id, nombre_alumno, nombre_profesor, materia, nip, estado_sesion,
+  id, mesa_id, nombre_alumno, nombre_profesor, materia, nip_hash, estado_sesion,
   expira_en, hora_entrada, hora_salida,
   osc1_entrada, osc2_entrada, mult1_entrada, mult2_entrada,
   osc1_salida, osc2_salida, mult1_salida, mult2_salida,
   nota_alumno, nota_admin, admin_id, created_at
 ) VALUES
   -- Historial cerrado
-  ('20000000-0000-4000-8000-000000000001', 'MESA-01', 'Alumno Ejemplo Uno', 'Profesor Demo A', 'Mediciones Electricas', '1111', 'cerrada',
+  ('20000000-0000-4000-8000-000000000001', 'MESA-01', 'Alumno Ejemplo Uno', 'Profesor Demo A', 'Mediciones Electricas', NULL, 'cerrada',
    NULL, now() - interval '3 days 2 hours', now() - interval '3 days',
    true, true, true, true, true, true, true, true,
    NULL, 'Todo en orden.', '00000000-0000-4000-8000-0000000000a2', now() - interval '3 days 2 hours 10 minutes'),
-  ('20000000-0000-4000-8000-000000000002', 'MESA-05', 'Alumna Ejemplo Dos', 'Profesor Demo B', 'Electronica Analogica', '2222', 'cerrada',
+  ('20000000-0000-4000-8000-000000000002', 'MESA-05', 'Alumna Ejemplo Dos', 'Profesor Demo B', 'Electronica Analogica', NULL, 'cerrada',
    NULL, now() - interval '2 days 4 hours', now() - interval '2 days 2 hours',
    true, true, true, false, true, true, true, false,
    'El multimetro 2 no enciende.', 'Se reporta multimetro 2 con falla.', '00000000-0000-4000-8000-0000000000a1', now() - interval '2 days 4 hours 5 minutes'),
@@ -99,7 +99,7 @@ INSERT INTO sesiones_laboratorio (
    NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
    NULL, NULL, NULL, now() - interval '1 day 5 minutes'),
   -- En curso
-  ('20000000-0000-4000-8000-000000000004', 'MESA-02', 'Alumna Ejemplo Cuatro', 'Profesor Demo A', 'Mediciones Electricas', '4444', 'activa',
+  ('20000000-0000-4000-8000-000000000004', 'MESA-02', 'Alumna Ejemplo Cuatro', 'Profesor Demo A', 'Mediciones Electricas', NULL, 'activa',
    NULL, now() - interval '30 minutes', NULL,
    true, true, true, true, NULL, NULL, NULL, NULL,
    NULL, NULL, NULL, now() - interval '35 minutes'),
