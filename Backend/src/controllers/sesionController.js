@@ -1,6 +1,7 @@
 import { sesionService } from '../services/sesionService.js';
 import { supabase } from '../config/supabase.js';
 import { ocultarNip } from '../services/nipService.js';
+import { publicarEvento } from '../services/eventosService.js';
 import { responderError } from '../middlewares/errorHandler.js';
 
 export const sesionController = {
@@ -115,6 +116,9 @@ export const sesionController = {
           .from('mesas')
           .update({ estado_actual: 'disponible' })
           .eq('id', idDeLaMesa);
+
+        publicarEvento('sesion', { mesa_id: idDeLaMesa, estado: sesionData[0].estado_sesion });
+        publicarEvento('mesa', { mesa_id: idDeLaMesa, estado: 'disponible' });
       }
 
       res.status(200).json({

@@ -150,7 +150,7 @@ CREATE INDEX IF NOT EXISTS idx_mesas_multimetro1  ON mesas (multimetro1_id);
 CREATE INDEX IF NOT EXISTS idx_mesas_multimetro2  ON mesas (multimetro2_id);
 
 -- ---------------------------------------------------------------------
--- Realtime: AdminDashboard escucha UPDATE de sesiones_laboratorio.
+-- Realtime: el panel ya no lo usa (HU-06 usa SSE desde el backend); la publicacion se conserva.
 -- Solo aplica si existe la publicacion de Supabase.
 -- SEGURIDAD: se publica con LISTA DE COLUMNAS que excluye nip_hash, para que
 -- Realtime nunca emita el hash a los clientes (requiere PostgreSQL 15+).

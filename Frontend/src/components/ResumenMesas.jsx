@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { API_URL } from '../config/api';
+import { useVersionTiempoReal } from '../context/tiempoReal';
 import styles from './ResumenMesas.module.css';
 
 export default function ResumenMesas() {
+  const version = useVersionTiempoReal();
   const [mesas, setMesas] = useState([]);
   const [sesionesActivas, setSesionesActivas] = useState([]);
   const [, setCargando] = useState(true);
@@ -44,13 +46,11 @@ export default function ResumenMesas() {
     }
   }, []);
 
-  // Intervalo para actualizar el estado del mapa en tiempo real
+  // Carga al montar y cada vez que llega un evento SSE (sin polling)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
     cargarDatos();
-    const i = setInterval(cargarDatos, 5000);
-    return () => clearInterval(i);
-  }, [cargarDatos]);
+  }, [cargarDatos, version]);
 
   // Retorna el esquema de color adecuado para representar el estado en el mapa
   const obtenerColorMesa = (est) => {

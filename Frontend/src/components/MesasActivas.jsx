@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { API_URL } from '../config/api';
+import { useVersionTiempoReal } from '../context/tiempoReal';
 import styles from './MesasActivas.module.css';
 
 export default function MesasActivas() {
+  const version = useVersionTiempoReal();
   const [sesiones, setSesiones] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [sesionCerrando, setSesionCerrando] = useState(null);
@@ -26,13 +28,11 @@ export default function MesasActivas() {
     }
   }, [token]);
 
-  // Polling para mantener actualizada la lista de mesas activas
+  // Carga al montar y cada vez que llega un evento SSE (sin polling)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
-    cargarMesasActivas();
-    const i = setInterval(() => cargarMesasActivas(false), 10000);
-    return () => clearInterval(i);
-  }, [cargarMesasActivas]);
+    cargarMesasActivas(false);
+  }, [cargarMesasActivas, version]);
 
   // Procesa el cierre definitivo y la liberación física de la mesa
   const handleFinalizarSesion = async (e) => {

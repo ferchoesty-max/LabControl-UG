@@ -25,6 +25,8 @@ barrera real. Ver `database/README.md` para RLS.
 | `PUT /api/sesiones/:id/entrada` | sí | sí | sí | Una sola vez, sesión `activa` sin NIP |
 | `POST /api/sesiones/:id/verificar-nip` | sí | sí | sí | Con límite de intentos |
 | `PUT /api/sesiones/:id/liberar` | sí | sí | sí | Solo sesiones `activa` |
+| `GET /api/eventos` | no | sí | sí | SSE de cambios de mesas y sesiones. EventSource no envía cabeceras: acepta el JWT en `?token=` (o `Authorization`). Solo emite `{tipo, mesa_id, estado}`, sin NIP ni datos personales |
+| `GET /api/eventos/mesa/:mesa_id` | sí | sí | sí | SSE del alumno, solo eventos de su mesa; es una señal para volver a pedir los datos |
 | `GET /api/sesiones` | no | sí | sí | Historial |
 | `PUT /api/sesiones/:id/aprobar` | no | sí | sí | |
 | `PUT /api/sesiones/:id/finalizar` | no | sí | sí | Firma con `req.admin.id`; el `admin_id` del body se ignora |

@@ -1,6 +1,5 @@
-import { supabase } from '../config/supabase.js'; // Asegúrate de importar tu cliente
 import { Toaster, toast } from 'react-hot-toast';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styles from './AdminDashboard.module.css';
 import InventarioMesas from '../components/InventarioMesas';
@@ -11,6 +10,9 @@ import ResumenMesas from '../components/ResumenMesas';
 import GestionAdmins from '../components/GestionAdmins';
 import MiPerfil from '../components/MiPerfil';
 import GestionModelos from '../components/GestionModelos';
+import IndicadorEnVivo from '../components/IndicadorEnVivo';
+import { useTiempoReal } from '../hooks/useTiempoReal';
+import { TiempoRealContext } from '../context/tiempoReal';
 
 export default function AdminDashboard() {
   const [vistaActiva, setVistaActiva] = useState('resumen');
@@ -33,28 +35,13 @@ export default function AdminDashboard() {
     }
   }, [navigate]);
 
-  useEffect(() => {
-    const channel = supabase
-      .channel('sesiones_changes')
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'sesiones_laboratorio' },
-        (payload) => {
-          console.log("Cambio detectado:", payload); // Revisa esto en la consola del navegador
-          
-          if (payload.new && payload.new.mesa_id) {
-            toast(`Sesión Mesa ${payload.new.mesa_id.replace('MESA-', '')} cambió a: ${payload.new.estado_sesion}`);
-          }
-        }
-      )
-      .subscribe((status) => {
-        console.log("Estado de la suscripción a Realtime:", status);
-      });
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+  // Un solo canal SSE para todo el panel; las vistas recargan al cambiar `version`.
+  const alEvento = useCallback((ev) => {
+    if (ev.tipo === 'sesion' && ev.mesa_id && ev.estado) {
+      toast(`Sesión Mesa ${ev.mesa_id.replace('MESA-', '')} cambió a: ${ev.estado}`);
+    }
   }, []);
+  const { estado: estadoConexion, version } = useTiempoReal('/api/eventos', { admin: true, alEvento });
 
   const handleLogout = () => {
     localStorage.clear();
@@ -162,13 +149,17 @@ export default function AdminDashboard() {
             </h1>
           </div>
           
+          <div className={styles.headerDerecha}>
+            <IndicadorEnVivo estado={estadoConexion} />
           <button className={styles.logoutBtn} onClick={handleLogout}>
             <span>Cerrar Sesión</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
           </button>
+          </div>
         </header>
 
         {/* Sección de componentes dinámicos */}
+        <TiempoRealContext.Provider value={version}>
         <div className={styles.contenedorVista}>
           {vistaActiva === 'resumen' && <ResumenMesas />}
           {vistaActiva === 'solicitudes' && <SolicitudesPendientes />}
@@ -179,6 +170,7 @@ export default function AdminDashboard() {
           {vistaActiva === 'mi_perfil' && <MiPerfil />}
           {vistaActiva === 'gestion_modelos' && <GestionModelos />}
         </div>
+        </TiempoRealContext.Provider>
       </main>
     </div>
   );
