@@ -102,7 +102,10 @@ Variables de `Backend/.env`:
 | `PORT` | Puerto de la API (por defecto 3000) |
 | `LAB_TIMEZONE` | Zona horaria para el corte de clase (por defecto `America/Mexico_City`) |
 | `TZ` | Zona horaria del proceso |
-| `NODE_ENV` | `development` o `production` |
+| `NODE_ENV` | `development` o `production` (en producción se confía en el primer proxy para la IP del rate limit) |
+| `CORS_ORIGIN` | Orígenes CORS permitidos, separados por comas. Vacío: ninguno en producción (mismo origen) o `http://localhost:5173` en desarrollo |
+| `RATE_LIMIT_MAX` | Peticiones por IP y minuto a `/api` (por defecto 600) |
+| `RATE_LIMIT_ESCRITURA_MAX` | Peticiones por IP y minuto a cada escritura pública del alumno (por defecto 60) |
 
 ### 3. Frontend
 
