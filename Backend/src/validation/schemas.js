@@ -31,6 +31,15 @@ export const querySesiones = z.object({
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato YYYY-MM-DD').optional()
 });
 
+const fechaReal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato YYYY-MM-DD')
+  .refine((v) => { const d = new Date(`${v}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v); }, 'Fecha inexistente');
+export const queryBitacoraPdf = z.object({
+  desde: fechaReal,
+  hasta: fechaReal,
+  mesa_id: texto(20).optional(),
+  estado: z.enum(ESTADOS_SESION).optional()
+}).refine((q) => q.desde <= q.hasta, { path: ['hasta'], message: 'hasta debe ser igual o posterior a desde' });
+
 // ---- sesiones ----
 export const solicitarSesion = z.object({
   mesa_id: id,
