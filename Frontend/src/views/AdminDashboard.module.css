@@ -3,8 +3,8 @@
     height: 100vh;
     width: 100vw;
     max-width: 100%;
-    background-color: #f1f5f9;
-    font-family: 'Inter', system-ui, sans-serif;
+    background-color: var(--bg-color);
+    font-family: var(--font-sans);
     overflow: hidden;
 }
 
@@ -12,13 +12,13 @@
 
 .sidebar {
     width: 280px;
-    background: linear-gradient(180deg, #0f172a 0%, #1e3a8a 100%);
+    background: linear-gradient(180deg, #0f172a 0%, #1e3a5f 100%);
     color: white;
     display: flex;
     flex-direction: column;
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     z-index: 50;
-    box-shadow: 4px 0 25px rgba(15, 23, 42, 0.5);
+    box-shadow: 4px 0 25px rgba(15, 23, 42, 0.45);
 }
 
 .logoArea {
@@ -73,16 +73,17 @@
     align-items: center;
     gap: 12px;
     width: 100%;
-    padding: 0.9rem 1rem;
+    min-height: 44px;
+    padding: 0.75rem 1rem;
     background: transparent;
     border: none;
     border-radius: 8px;
     text-align: left;
     font-size: 0.95rem;
     font-weight: 500;
-    color: #cbd5e1;
+    color: #e2e8f0;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.18s ease;
 }
 
 .navItem svg {
@@ -157,7 +158,7 @@
 .userRole {
     margin: 0;
     font-size: 0.75rem;
-    color: #94a3b8;
+    color: #cbd5e1;
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
@@ -202,9 +203,13 @@
 
 .menuToggleBtn {
     display: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
     background: transparent;
     border: none;
-    color: #1e3a8a;
+    color: #1e3a5f;
     cursor: pointer;
     padding: 5px;
     border-radius: 6px;
@@ -214,15 +219,16 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    min-height: 44px;
     background-color: #fef2f2;
     color: #b91c1c;
     border: 1px solid #fecaca;
-    padding: 0.6rem 1rem;
+    padding: 0.5rem 1rem;
     border-radius: 8px;
     font-weight: 600;
     font-size: 0.9rem;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.18s ease;
 }
 
 .logoutBtn:hover {

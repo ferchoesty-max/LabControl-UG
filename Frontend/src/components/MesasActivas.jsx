@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toast } from 'react-hot-toast';
 import { apiFetch } from '../config/sesion';
 import { useVersionTiempoReal } from '../context/tiempoReal';
 import { useCarga } from '../hooks/useCarga';
@@ -31,8 +32,9 @@ export default function MesasActivas() {
       if (!res.ok) throw new Error('Error al liberar mesa');
       setSesionCerrando(null);
       recargar();
+      toast.success('Mesa liberada correctamente.');
     } catch (err) { 
-      alert(err.message); 
+      toast.error(err.message); 
     }
   };
 
@@ -41,7 +43,7 @@ export default function MesasActivas() {
     const tieneFirma = localStorage.getItem('firma_url');
 
     if (!tieneFirma || tieneFirma === 'null' || tieneFirma === 'undefined') {
-      alert("⚠️ ¡Acceso denegado! Debes subir tu firma digital en la sección 'Mi Perfil' antes de poder revisar y liberar equipos.");
+      toast.error("Acceso denegado: debes subir tu firma digital en 'Mi Perfil' antes de liberar equipos.");
       return; 
     }
 
@@ -100,7 +102,7 @@ export default function MesasActivas() {
           <div className={styles.modalContent}>
             <div className={styles.modalHeader}>
               <h3>Revisión Mesa {sesionCerrando.mesa_id.replace('MESA-', '')}</h3>
-              <button className={styles.btnClose} onClick={() => setSesionCerrando(null)}>&times;</button>
+              <button className={styles.btnClose} onClick={() => setSesionCerrando(null)} aria-label="Cerrar revisión">&times;</button>
             </div>
             
             <div className={styles.modalBody}>

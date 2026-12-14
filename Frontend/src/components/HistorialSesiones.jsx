@@ -1,6 +1,9 @@
-import { useState, useEffect } from 'react';
-import { API_URL } from '../config/api';
+import { useState } from 'react';
+import { toast } from 'react-hot-toast';
+import { apiFetch, obtenerToken } from '../config/sesion';
+import { useCarga } from '../hooks/useCarga';
 import { exportarBitacoraPdf } from '../utils/exportarBitacoraPdf';
+import EstadoCarga from './EstadoCarga';
 import styles from './HistorialSesiones.module.css';
 
 const STORAGE_KEY_SEMESTRES = 'labcontrol_semestres_registrados';
@@ -112,8 +115,6 @@ const dividirEnTresTablas = (items) => {
 };
 
 export default function HistorialSesiones() {
-  const [sesiones, setSesiones] = useState([]);
-  const [mesas, setMesas] = useState([]);
   const [mesaFiltro, setMesaFiltro] = useState('MESA-01');
   const [semestres, setSemestres] = useState(() => cargarSemestresGuardados());
   const [semestreFiltro, setSemestreFiltro] = useState(() => {
@@ -121,15 +122,9 @@ export default function HistorialSesiones() {
     const lista = cargarSemestresGuardados();
     return guardado && lista.includes(guardado) ? guardado : lista[lista.length - 1];
   });
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState(null);
   const [fechaFiltro, setFechaFiltro] = useState('');
   const [paginaActual, setPaginaActual] = useState(1);
-  const [totalPaginas, setTotalPaginas] = useState(1);
-  const [folioActual, setFolioActual] = useState(1);
-  const [totalRegistrosSemestre, setTotalRegistrosSemestre] = useState(0);
   const registrosPorPagina = 10;
-  const token = localStorage.getItem('token');
 
   // Registra y abre el próximo semestre limpio (ej. ENERO - JUNIO 2027, AGOSTO - DICIEMBRE 2027, etc.)
   const handleRegistrarProximoSemestre = () => {
@@ -154,83 +149,75 @@ export default function HistorialSesiones() {
     localStorage.setItem(STORAGE_KEY_SEMESTRE_ACTIVO, nuevoSemestre);
   };
 
+  const handleCambiarMesa = (nuevaMesa) => {
+    setMesaFiltro(nuevaMesa);
+    setPaginaActual(1);
+  };
+
+  const handleCambiarFecha = (nuevaFecha) => {
+    setFechaFiltro(nuevaFecha);
+    setPaginaActual(1);
+  };
+
   // Carga el inventario completo de mesas (con sus kits y modelos asignados)
-  useEffect(() => {
-    const cargarMesas = async () => {
-      try {
-        const res = await fetch(`${API_URL}/api/mesas`);
-        if (res.ok) {
-          const data = await res.json();
-          const ordenadas = data.sort((a, b) => a.numero_mesa - b.numero_mesa);
-          setMesas(ordenadas);
-        }
-      } catch (e) {
-        console.error('Error al cargar mesas:', e);
-      }
-    };
-    cargarMesas();
-  }, []);
+  const { datos: mesasCargadas } = useCarga(async () => {
+    const res = await apiFetch('/api/mesas', { auth: false });
+    if (!res.ok) throw new Error('Error al cargar mesas');
+    const data = await res.json();
+    return data.sort((a, b) => a.numero_mesa - b.numero_mesa);
+  });
+  const mesas = mesasCargadas ?? [];
 
   // Carga las sesiones cerradas clasificadas por semestre y mesa, paginadas de 10 en 10 (1 folio cada 10 registros)
-  useEffect(() => {
-    const cargarHistorial = async () => {
-      setCargando(true);
-      try {
-        const params = new URLSearchParams({
-          estado: 'cerrada',
-          page: String(paginaActual),
-          limit: String(registrosPorPagina)
-        });
-        if (mesaFiltro) {
-          params.set('mesa_id', mesaFiltro);
-        }
-        if (semestreFiltro) {
-          params.set('semestre', semestreFiltro);
-        }
-        if (fechaFiltro) {
-          params.set('fecha', fechaFiltro);
-        }
+  const { datos: historialData, cargando, error } = useCarga(async () => {
+    const params = new URLSearchParams({
+      estado: 'cerrada',
+      page: String(paginaActual),
+      limit: String(registrosPorPagina)
+    });
+    if (mesaFiltro) params.set('mesa_id', mesaFiltro);
+    if (semestreFiltro) params.set('semestre', semestreFiltro);
+    if (fechaFiltro) params.set('fecha', fechaFiltro);
 
-        const url = `${API_URL}/api/sesiones?${params.toString()}`;
-        const respuesta = await fetch(url, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          }
-        });
+    const respuesta = await apiFetch(`/api/sesiones?${params.toString()}`, {
+      headers: { 'Content-Type': 'application/json' }
+    });
+    const datos = await respuesta.json();
+    if (!respuesta.ok) throw new Error(datos.error || 'Error al cargar');
 
-        const datos = await respuesta.json();
-        if (!respuesta.ok) throw new Error(datos.error || 'Error al cargar');
+    if (datos.registros) {
+      const totPag = Math.max(1, datos.totalPaginas || 1);
+      return {
+        sesiones: datos.registros,
+        totalPaginas: totPag,
+        folioActual: datos.folio || Math.max(1, totPag - paginaActual + 1),
+        totalRegistrosSemestre: datos.totalRegistros || 0
+      };
+    }
 
-        if (datos.registros) {
-          setSesiones(datos.registros);
-          const totPag = Math.max(1, datos.totalPaginas || 1);
-          setTotalPaginas(totPag);
-          setFolioActual(datos.folio || Math.max(1, totPag - paginaActual + 1));
-          setTotalRegistrosSemestre(datos.totalRegistros || 0);
-        } else {
-          const cerradas = datos.filter(s => s.estado_sesion === 'cerrada');
-          cerradas.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-          setSesiones(cerradas);
-          setTotalPaginas(1);
-          setFolioActual(1);
-          setTotalRegistrosSemestre(cerradas.length);
-        }
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setCargando(false);
-      }
+    const cerradas = datos.filter(s => s.estado_sesion === 'cerrada');
+    cerradas.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    return {
+      sesiones: cerradas,
+      totalPaginas: 1,
+      folioActual: 1,
+      totalRegistrosSemestre: cerradas.length
     };
+  }, `${paginaActual}|${mesaFiltro}|${semestreFiltro}|${fechaFiltro}`);
 
-    cargarHistorial();
-  }, [paginaActual, mesaFiltro, semestreFiltro, fechaFiltro, token]);
+  const sesiones = historialData?.sesiones ?? [];
+  const totalPaginas = historialData?.totalPaginas ?? 1;
+  const folioActual = historialData?.folioActual ?? 1;
+  const totalRegistrosSemestre = historialData?.totalRegistrosSemestre ?? 0;
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
-    setPaginaActual(1);
-  }, [fechaFiltro, mesaFiltro, semestreFiltro]);
+  const handleExportarPdf = async () => {
+    try {
+      const token = await obtenerToken();
+      await exportarBitacoraPdf({ token, semestre: semestreFiltro, fecha: fechaFiltro, mesaId: mesaFiltro });
+    } catch (e) {
+      toast.error(e.message);
+    }
+  };
 
   const formatearHora = (fechaString) => {
     if (!fechaString) return '--:--';
@@ -241,7 +228,7 @@ export default function HistorialSesiones() {
     return new Date(fechaString).toLocaleDateString('es-MX');
   };
 
-  const getIcono = (estado) => estado ? '✔' : '✘';
+  const getIcono = (estado) => estado ? '✓' : '✕';
 
   const mesaActivaObj = mesas.find(m => m.id === mesaFiltro) || mesas[0] || null;
   const numeroMesaTexto = mesaActivaObj
@@ -255,10 +242,9 @@ export default function HistorialSesiones() {
     window.print();
   };
 
-  if (cargando && sesiones.length === 0 && mesas.length === 0) {
-    return <p style={{ padding: '2rem' }}>Cargando historial...</p>;
+  if ((cargando && sesiones.length === 0 && mesas.length === 0) || error) {
+    return <EstadoCarga cargando={cargando} error={error} texto="Cargando historial..." />;
   }
-  if (error) return <p style={{ color: 'red', padding: '2rem' }}>Error: {error}</p>;
 
   return (
     <div className={styles.contenedorPrincipal}>
@@ -300,7 +286,7 @@ export default function HistorialSesiones() {
             <select
               id="select-mesa"
               value={mesaFiltro}
-              onChange={(e) => setMesaFiltro(e.target.value)}
+              onChange={(e) => handleCambiarMesa(e.target.value)}
               className={styles.selectMesa}
             >
               {mesas.map(m => (
@@ -316,22 +302,27 @@ export default function HistorialSesiones() {
               type="date" 
               id="filtro-fecha"
               value={fechaFiltro}
-              onChange={(e) => setFechaFiltro(e.target.value)}
+              onChange={(e) => handleCambiarFecha(e.target.value)}
             />
             {fechaFiltro && (
-              <button onClick={() => setFechaFiltro('')} className={styles.btnLimpiar}>
+              <button onClick={() => handleCambiarFecha('')} className={styles.btnLimpiar}>
                 Limpiar
               </button>
             )}
           </div>
           
           <button onClick={imprimirReporte} className={styles.btnImprimir}>
-            🖨️ Imprimir Formato
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: '6px' }}>
+              <polyline points="6 9 6 2 18 2 18 9" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect x="6" y="14" width="12" height="8" />
+            </svg>
+            Imprimir Formato
           </button>
           <button
             type="button"
             className={styles.btnImprimir}
-            onClick={() => exportarBitacoraPdf({ token, semestre: semestreFiltro, fecha: fechaFiltro, mesaId: mesaFiltro }).catch((e) => window.alert(e.message))}
+            onClick={handleExportarPdf}
           >
             Exportar PDF
           </button>

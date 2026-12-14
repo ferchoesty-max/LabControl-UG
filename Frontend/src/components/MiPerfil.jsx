@@ -85,9 +85,9 @@ export default function MiPerfil() {
       setArchivoFirma(null);
       
       localStorage.setItem('firma_url', nuevaFirmaUrl);
-      setMensaje({ texto: '✅ Firma actualizada con éxito', tipo: 'exito' });
+      setMensaje({ texto: 'Firma actualizada con éxito', tipo: 'exito' });
     } catch (error) {
-      setMensaje({ texto: `❌ Error: ${error.message}`, tipo: 'error' });
+      setMensaje({ texto: `Error: ${error.message}`, tipo: 'error' });
     } finally {
       setCargando(false);
     }
