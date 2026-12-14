@@ -8,9 +8,9 @@ const mesaUsaTimer = (kitObj) => {
   if (!kitObj) return true;
   let obj = kitObj;
   if (typeof obj === 'string') {
-    try { obj = JSON.parse(obj); } catch (e) {}
+    try { obj = JSON.parse(obj); } catch { /* JSON inválido: se conserva el valor original */ }
     if (typeof obj === 'string') {
-      try { obj = JSON.parse(obj); } catch (e) {}
+      try { obj = JSON.parse(obj); } catch { /* JSON inválido: se conserva el valor original */ }
     }
   }
   if (typeof obj === 'object' && obj !== null && '_usar_timer' in obj) {
@@ -24,9 +24,9 @@ const leerMinutosAntesMesa = (kitObj) => {
   if (!kitObj) return 15;
   let obj = kitObj;
   if (typeof obj === 'string') {
-    try { obj = JSON.parse(obj); } catch (e) {}
+    try { obj = JSON.parse(obj); } catch { /* JSON inválido: se conserva el valor original */ }
     if (typeof obj === 'string') {
-      try { obj = JSON.parse(obj); } catch (e) {}
+      try { obj = JSON.parse(obj); } catch { /* JSON inválido: se conserva el valor original */ }
     }
   }
   if (typeof obj === 'object' && obj !== null && '_minutos_antes' in obj) {
@@ -211,6 +211,7 @@ export default function VistaAlumno() {
     let cuentaRegresiva;
 
     if (estado === 'formulario_entrada') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
       setTiempoRestante(600);
 
       cuentaRegresiva = setInterval(() => {

@@ -17,9 +17,9 @@ const parsearKit = (kitObj) => {
   if (!kitObj) return [];
   let obj = kitObj;
   if (typeof obj === 'string') {
-    try { obj = JSON.parse(obj); } catch (e) {}
+    try { obj = JSON.parse(obj); } catch { /* JSON inválido: se conserva el valor original */ }
     if (typeof obj === 'string') {
-      try { obj = JSON.parse(obj); } catch (e) {}
+      try { obj = JSON.parse(obj); } catch { /* JSON inválido: se conserva el valor original */ }
     }
   }
   if (Array.isArray(obj)) {
@@ -48,9 +48,9 @@ const leerUsarTimer = (kitObj) => {
   if (!kitObj) return true;
   let obj = kitObj;
   if (typeof obj === 'string') {
-    try { obj = JSON.parse(obj); } catch (e) {}
+    try { obj = JSON.parse(obj); } catch { /* JSON inválido: se conserva el valor original */ }
     if (typeof obj === 'string') {
-      try { obj = JSON.parse(obj); } catch (e) {}
+      try { obj = JSON.parse(obj); } catch { /* JSON inválido: se conserva el valor original */ }
     }
   }
   if (typeof obj === 'object' && obj !== null && '_usar_timer' in obj) {
@@ -63,9 +63,9 @@ const leerMinutosAntesTimer = (kitObj) => {
   if (!kitObj) return 15;
   let obj = kitObj;
   if (typeof obj === 'string') {
-    try { obj = JSON.parse(obj); } catch (e) {}
+    try { obj = JSON.parse(obj); } catch { /* JSON inválido: se conserva el valor original */ }
     if (typeof obj === 'string') {
-      try { obj = JSON.parse(obj); } catch (e) {}
+      try { obj = JSON.parse(obj); } catch { /* JSON inválido: se conserva el valor original */ }
     }
   }
   if (typeof obj === 'object' && obj !== null && '_minutos_antes' in obj) {
@@ -76,7 +76,7 @@ const leerMinutosAntesTimer = (kitObj) => {
 
 export default function ModalMesa({ onClose, onSaveSuccess, mesaAEditar = null }) {
   const [modelos, setModelos] = useState([]);
-  const [cargandoModelos, setCargandoModelos] = useState(true);
+  const [, setCargandoModelos] = useState(true);
   const qrRef = useRef();
   const esEdicion = !!mesaAEditar;
 

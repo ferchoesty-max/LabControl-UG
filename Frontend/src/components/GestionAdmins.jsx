@@ -4,7 +4,7 @@ import styles from './GestionAdmins.module.css';
 
 export default function GestionAdmins() {
   const [admins, setAdmins] = useState([]);
-  const [cargando, setCargando] = useState(true);
+  const [, setCargando] = useState(true);
   const [mensaje, setMensaje] = useState({ texto: '', tipo: '' });
 
   // Control de rol y credenciales de autenticación
@@ -30,6 +30,7 @@ export default function GestionAdmins() {
     }
   };
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
   useEffect(() => { cargarAdmins(); }, []);
 
   // Procesa el registro de un nuevo administrador en la plataforma

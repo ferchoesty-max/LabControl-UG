@@ -5,7 +5,7 @@ import styles from './ResumenMesas.module.css';
 export default function ResumenMesas() {
   const [mesas, setMesas] = useState([]);
   const [sesionesActivas, setSesionesActivas] = useState([]);
-  const [cargando, setCargando] = useState(true);
+  const [, setCargando] = useState(true);
   const [filtro, setFiltro] = useState('todas'); 
   const [mesaSeleccionada, setMesaSeleccionada] = useState(null);
 
@@ -46,6 +46,7 @@ export default function ResumenMesas() {
 
   // Intervalo para actualizar el estado del mapa en tiempo real
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
     cargarDatos();
     const i = setInterval(cargarDatos, 5000);
     return () => clearInterval(i);
@@ -131,9 +132,9 @@ export default function ResumenMesas() {
 
     // Deserialización segura del kit de accesorios
     if (typeof kitObj === 'string') {
-      try { kitObj = JSON.parse(kitObj); } catch (e) {}
+      try { kitObj = JSON.parse(kitObj); } catch { /* JSON inválido: se conserva el valor original */ }
       if (typeof kitObj === 'string') {
-        try { kitObj = JSON.parse(kitObj); } catch (e) {}
+        try { kitObj = JSON.parse(kitObj); } catch { /* JSON inválido: se conserva el valor original */ }
       }
     }
 

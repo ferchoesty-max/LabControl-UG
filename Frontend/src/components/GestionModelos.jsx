@@ -32,6 +32,7 @@ export default function GestionModelos() {
     }
   };
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
   useEffect(() => { cargarModelos(); }, []);
 
   // Envía el formulario para registrar un nuevo modelo

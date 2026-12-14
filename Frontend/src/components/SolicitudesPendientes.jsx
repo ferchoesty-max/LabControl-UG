@@ -31,6 +31,7 @@ export default function SolicitudesPendientes() {
 
   // Polling para mantener la lista de peticiones sincronizada cada 10 segundos
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
     obtenerSolicitudes(true);
     const intervalo = setInterval(() => obtenerSolicitudes(false), 10000); 
     return () => clearInterval(intervalo);

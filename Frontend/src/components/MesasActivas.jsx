@@ -28,6 +28,7 @@ export default function MesasActivas() {
 
   // Polling para mantener actualizada la lista de mesas activas
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial intencional al montar (HU-01: sin cambio de comportamiento)
     cargarMesasActivas();
     const i = setInterval(() => cargarMesasActivas(false), 10000);
     return () => clearInterval(i);
