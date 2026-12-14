@@ -1,5 +1,6 @@
 import { sesionService } from '../services/sesionService.js';
 import { supabase } from '../config/supabase.js';
+import { ocultarNip } from '../services/nipService.js';
 
 export const sesionController = {
   async solicitar(req, res) {
@@ -8,7 +9,7 @@ export const sesionController = {
 
       res.status(201).json({
         mensaje: 'Petición enviada al administrador',
-        data: sesion
+        data: ocultarNip(sesion)
       });
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -21,7 +22,7 @@ export const sesionController = {
 
       res.status(200).json({
         mensaje: 'Sesión aprobada, mesa ocupada',
-        data: sesion
+        data: ocultarNip(sesion)
       });
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -42,33 +43,16 @@ export const sesionController = {
         nip
       } = req.body;
 
-      const { data, error } = await supabase
-        .from('sesiones_laboratorio')
-        .update({
-          nombre_profesor,
-          materia,
-          nip,
-          hora_entrada: new Date().toISOString(),
-          estado_sesion: 'activa',
-          osc1_entrada: osc1,
-          osc2_entrada: osc2,
-          mult1_entrada: mult1,
-          mult2_entrada: mult2
-        })
-        .eq('id', id)
-        .select();
-
-      if (error) {
-        throw error;
-      }
+      const sesion = await sesionService.registrarEntradaAlumno(id, {
+        nombre_profesor, materia, osc1, osc2, mult1, mult2, nip
+      });
 
       res.status(200).json({
         mensaje: 'Entrada registrada',
-        data
+        data: [ocultarNip(sesion)]
       });
     } catch (error) {
-      console.error('🔴 Error en registrarEntrada:', error);
-      res.status(500).json({ error: error.message });
+      res.status(error.status || 500).json({ error: error.message });
     }
   },
 
@@ -83,7 +67,7 @@ export const sesionController = {
 
       res.status(200).json({
         mensaje: 'Mesa liberada por el alumno',
-        data: sesion
+        data: ocultarNip(sesion)
       });
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -135,7 +119,7 @@ export const sesionController = {
 
       res.status(200).json({
         mensaje: 'Sesión forzada a cierre y mesa liberada',
-        data: sesionData
+        data: ocultarNip(sesionData)
       });
     } catch (error) {
       console.error('Error al forzar el cierre:', error);
@@ -147,7 +131,7 @@ export const sesionController = {
     try {
       const sesion = await sesionService.obtenerSesion(req.params.id);
 
-      res.status(200).json(sesion);
+      res.status(200).json(ocultarNip(sesion));
     } catch (error) {
       res.status(404).json({ error: error.message });
     }
@@ -164,14 +148,14 @@ export const sesionController = {
         const totalPaginas = Math.max(1, Math.ceil((resultado.count || 0) / limitNum));
         const folio = Math.max(1, totalPaginas - pageNum + 1);
         res.status(200).json({
-          registros: resultado.data,
+          registros: ocultarNip(resultado.data),
           totalRegistros: resultado.count,
           paginaActual: pageNum,
           totalPaginas,
           folio
         });
       } else {
-        res.status(200).json(resultado.data);
+        res.status(200).json(ocultarNip(resultado.data));
       }
     } catch (error) {
       res.status(500).json({ error: error.message });
@@ -194,9 +178,24 @@ export const sesionController = {
         throw error;
       }
 
-      res.status(200).json(data);
+      res.status(200).json(ocultarNip(data));
     } catch (error) {
       res.status(500).json({ error: error.message });
+    }
+  },
+
+  async verificarNip(req, res) {
+    try {
+      const resultado = await sesionService.verificarNip(req.params.id, req.body?.nip);
+      res.status(200).json(resultado);
+    } catch (error) {
+      const status = error.status ?? 404;
+      if (status === 429) res.set('Retry-After', String(error.reintentar_en_segundos));
+      res.status(status).json({
+        error: error.message,
+        ...(error.intentos_restantes !== undefined && { intentos_restantes: error.intentos_restantes }),
+        ...(error.reintentar_en_segundos !== undefined && { reintentar_en_segundos: error.reintentar_en_segundos })
+      });
     }
   }
 };

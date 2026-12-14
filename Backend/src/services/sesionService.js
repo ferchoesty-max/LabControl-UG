@@ -1,7 +1,14 @@
 import { sesionRepository } from '../repositories/sesionRepository.js';
 import { mesaRepository } from '../repositories/mesaRepository.js';
+import { hashNip, comparaNip, crearLimitadorNip, NIP_VALIDO } from './nipService.js';
+
+const limitador = crearLimitadorNip();
+
+const errorHttp = (status, mensaje, extra = {}) =>
+  Object.assign(new Error(mensaje), { status, ...extra });
 
 export const sesionService = {
+  _limitador: limitador, // expuesto solo para pruebas
   async solicitarMesa(datos) {
     const mesa = await mesaRepository.obtenerPorId(datos.mesa_id);
 
@@ -64,16 +71,52 @@ export const sesionService = {
     });
   },
 
+  // Solo una vez, con la sesión aprobada (activa) y sin NIP previo. Guarda el NIP hasheado.
   async registrarEntradaAlumno(idSesion, datosFormulario) {
+    if (typeof datosFormulario.nip !== 'string' || !NIP_VALIDO.test(datosFormulario.nip)) {
+      throw errorHttp(400, 'El NIP debe ser de exactamente 4 dígitos.');
+    }
+
+    const sesion = await sesionRepository.obtenerPorId(idSesion);
+    if (sesion.estado_sesion !== 'activa' || sesion.nip_hash) {
+      throw errorHttp(409, 'La entrada de esta sesión no se puede registrar.');
+    }
+
     return await sesionRepository.actualizar(idSesion, {
       nombre_profesor: datosFormulario.nombre_profesor,
       materia: datosFormulario.materia,
+      nip_hash: await hashNip(datosFormulario.nip),
       hora_entrada: new Date().toISOString(),
+      estado_sesion: 'activa',
       osc1_entrada: datosFormulario.osc1,
       osc2_entrada: datosFormulario.osc2,
       mult1_entrada: datosFormulario.mult1,
       mult2_entrada: datosFormulario.mult2
     });
+  },
+
+  async verificarNip(idSesion, nip) {
+    if (typeof nip !== 'string' || !NIP_VALIDO.test(nip)) {
+      throw errorHttp(400, 'El NIP debe ser de exactamente 4 dígitos.');
+    }
+
+    const segundos = limitador.estaBloqueado(idSesion);
+    if (segundos > 0) {
+      throw errorHttp(429, 'Demasiados intentos. Intenta más tarde.', { reintentar_en_segundos: segundos });
+    }
+
+    const sesion = await sesionRepository.obtenerPorId(idSesion);
+    if (sesion.estado_sesion !== 'activa' || !sesion.nip_hash) {
+      throw errorHttp(409, 'La sesión no tiene un NIP verificable.');
+    }
+
+    if (!(await comparaNip(nip, sesion.nip_hash))) {
+      limitador.registrarFallo(idSesion);
+      throw errorHttp(401, 'NIP incorrecto.', { intentos_restantes: limitador.intentosRestantes(idSesion) });
+    }
+
+    limitador.reiniciar(idSesion);
+    return { valido: true };
   },
 
   async solicitarLiberacion(idSesion, nota_alumno = null) {

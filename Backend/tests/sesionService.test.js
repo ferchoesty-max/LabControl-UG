@@ -13,6 +13,7 @@ vi.mock('../src/repositories/mesaRepository.js', () => ({
 import { sesionService } from '../src/services/sesionService.js';
 import { sesionRepository as sesiones } from '../src/repositories/sesionRepository.js';
 import { mesaRepository as mesas } from '../src/repositories/mesaRepository.js';
+import { hashNip } from '../src/services/nipService.js';
 
 beforeEach(() => vi.resetAllMocks());
 afterEach(() => vi.useRealTimers());
@@ -92,11 +93,87 @@ describe('transiciones de estado', () => {
     await expect(sesionService.cerrarSesion('s', {})).rejects.toThrow(/no está lista/);
     expect(mesas.actualizar).not.toHaveBeenCalled();
   });
+});
 
-  it('registrarEntradaAlumno guarda los datos del formulario con hora de entrada', async () => {
-    await sesionService.registrarEntradaAlumno('s', { nombre_profesor: 'P', materia: 'Circuitos', osc1: 'a' });
-    expect(sesiones.actualizar).toHaveBeenCalledWith('s', expect.objectContaining({
-      nombre_profesor: 'P', materia: 'Circuitos', osc1_entrada: 'a', hora_entrada: expect.any(String)
-    }));
+describe('registrarEntradaAlumno', () => {
+  const form = { nombre_profesor: 'P', materia: 'Circuitos', osc1: 'a', nip: '1234' };
+
+  it('guarda el NIP hasheado, nunca en claro, y deja la sesión activa', async () => {
+    sesiones.obtenerPorId.mockResolvedValue({ id: 's', estado_sesion: 'activa', nip_hash: null });
+    sesiones.actualizar.mockImplementation(async (_, d) => d);
+    await sesionService.registrarEntradaAlumno('s', form);
+    const datos = sesiones.actualizar.mock.calls[0][1];
+    expect(datos).toMatchObject({
+      nombre_profesor: 'P', materia: 'Circuitos', osc1_entrada: 'a',
+      estado_sesion: 'activa', hora_entrada: expect.any(String)
+    });
+    expect(datos.nip_hash).toMatch(/^[0-9a-f]+:[0-9a-f]+$/);
+    expect(JSON.stringify(datos)).not.toContain('"1234"');
+    expect(datos).not.toHaveProperty('nip');
+  });
+
+  it.each(['123', '12345', 'abcd', '', undefined, 1234])('rechaza NIP inválido %s', async (nip) => {
+    sesiones.obtenerPorId.mockResolvedValue({ estado_sesion: 'activa', nip_hash: null });
+    await expect(sesionService.registrarEntradaAlumno('s', { ...form, nip })).rejects.toMatchObject({ status: 400 });
+    expect(sesiones.actualizar).not.toHaveBeenCalled();
+  });
+
+  it.each(['solicitada', 'finalizada_alumno', 'cerrada', 'cancelada'])('rechaza desde estado %s', async (estado) => {
+    sesiones.obtenerPorId.mockResolvedValue({ estado_sesion: estado, nip_hash: null });
+    await expect(sesionService.registrarEntradaAlumno('s', form)).rejects.toMatchObject({ status: 409 });
+    expect(sesiones.actualizar).not.toHaveBeenCalled();
+  });
+
+  it('solo se permite una vez (segunda entrada -> 409)', async () => {
+    sesiones.obtenerPorId.mockResolvedValue({ estado_sesion: 'activa', nip_hash: 'aa:bb' });
+    await expect(sesionService.registrarEntradaAlumno('s', form)).rejects.toMatchObject({ status: 409 });
+    expect(sesiones.actualizar).not.toHaveBeenCalled();
+  });
+});
+
+describe('verificarNip', () => {
+  let hash;
+  beforeEach(async () => {
+    sesionService._limitador.reiniciarTodo();
+    hash = await hashNip('4321');
+  });
+
+  it('acepta el NIP correcto', async () => {
+    sesiones.obtenerPorId.mockResolvedValue({ estado_sesion: 'activa', nip_hash: hash });
+    expect(await sesionService.verificarNip('s', '4321')).toEqual({ valido: true });
+  });
+
+  it('NIP incorrecto -> 401 con intentos restantes', async () => {
+    sesiones.obtenerPorId.mockResolvedValue({ estado_sesion: 'activa', nip_hash: hash });
+    await expect(sesionService.verificarNip('s', '0000'))
+      .rejects.toMatchObject({ status: 401, intentos_restantes: 4 });
+  });
+
+  it('tras 5 fallos bloquea (429) incluso con el NIP correcto', async () => {
+    sesiones.obtenerPorId.mockResolvedValue({ estado_sesion: 'activa', nip_hash: hash });
+    for (let i = 0; i < 5; i++) {
+      await expect(sesionService.verificarNip('s', '0000')).rejects.toMatchObject({ status: 401 });
+    }
+    await expect(sesionService.verificarNip('s', '4321'))
+      .rejects.toMatchObject({ status: 429, reintentar_en_segundos: expect.any(Number) });
+  });
+
+  it('un acierto reinicia los intentos fallidos', async () => {
+    sesiones.obtenerPorId.mockResolvedValue({ estado_sesion: 'activa', nip_hash: hash });
+    for (let i = 0; i < 4; i++) await expect(sesionService.verificarNip('s', '0000')).rejects.toBeTruthy();
+    await sesionService.verificarNip('s', '4321');
+    await expect(sesionService.verificarNip('s', '0000')).rejects.toMatchObject({ intentos_restantes: 4 });
+  });
+
+  it('formato inválido -> 400 sin consumir intentos', async () => {
+    await expect(sesionService.verificarNip('s', 'abc')).rejects.toMatchObject({ status: 400 });
+    expect(sesiones.obtenerPorId).not.toHaveBeenCalled();
+  });
+
+  it('sesión sin NIP o no activa -> 409', async () => {
+    sesiones.obtenerPorId.mockResolvedValue({ estado_sesion: 'activa', nip_hash: null });
+    await expect(sesionService.verificarNip('s', '1234')).rejects.toMatchObject({ status: 409 });
+    sesiones.obtenerPorId.mockResolvedValue({ estado_sesion: 'cerrada', nip_hash: hash });
+    await expect(sesionService.verificarNip('s', '4321')).rejects.toMatchObject({ status: 409 });
   });
 });

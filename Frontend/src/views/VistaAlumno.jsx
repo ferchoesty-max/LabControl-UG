@@ -144,7 +144,7 @@ export default function VistaAlumno() {
               setEstado('esperando_admin');
             } else if (sesionRecuperada.estado_sesion === 'finalizada_alumno') {
               setEstado('finalizado');
-            } else if (sesionRecuperada.estado_sesion === 'activa' && !sesionRecuperada.nip) {
+            } else if (sesionRecuperada.estado_sesion === 'activa' && !sesionRecuperada.tiene_nip) {
               setEstado('formulario_entrada');
             } else {
               setEstado(sesionRecuperada.estado_sesion);
@@ -330,7 +330,8 @@ export default function VistaAlumno() {
         })
       });
       const json = await res.json().catch(() => ({}));
-      const registroActualizado = json?.data?.[0] || { ...sesionActual, nip: formEntrada.nip, hora_entrada: new Date().toISOString() };
+      if (!res.ok) throw new Error(json.error || 'No se pudo registrar la entrada.');
+      const registroActualizado = json?.data?.[0] || { ...sesionActual, tiene_nip: true, hora_entrada: new Date().toISOString() };
       
       setSesionActual(registroActualizado); 
       setDesbloqueado(true); 
@@ -417,13 +418,26 @@ export default function VistaAlumno() {
             {errorNip && <p className={styles.errorText}>{errorNip}</p>}
             <button 
               className={styles.btnSubmit} 
-              onClick={() => {
-                if (nipIntento === sesionActual?.nip) { 
-                  setDesbloqueado(true); 
-                  setErrorNip(''); 
-                } else { 
-                  setErrorNip('NIP Incorrecto. Intenta de nuevo.'); 
-                  setNipIntento(''); 
+              onClick={async () => {
+                try {
+                  const res = await fetch(`${API_URL}/api/sesiones/${idSesion}/verificar-nip`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nip: nipIntento })
+                  });
+                  const json = await res.json().catch(() => ({}));
+                  if (res.ok) {
+                    setDesbloqueado(true);
+                    setErrorNip('');
+                  } else if (res.status === 429) {
+                    setErrorNip(`Demasiados intentos. Espera ${Math.ceil((json.reintentar_en_segundos || 300) / 60)} min.`);
+                    setNipIntento('');
+                  } else {
+                    setErrorNip('NIP Incorrecto. Intenta de nuevo.');
+                    setNipIntento('');
+                  }
+                } catch {
+                  setErrorNip('No se pudo verificar el NIP. Revisa tu conexión.');
                 }
               }}
             >
