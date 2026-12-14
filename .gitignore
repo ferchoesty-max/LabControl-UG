@@ -1,0 +1,36 @@
+# Dependencias
+node_modules/
+
+# Builds
+dist/
+build/
+.vite/
+coverage/
+
+# Variables de entorno (conservar solo los ejemplos)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Llaves y credenciales
+*adminsdk*.json
+serviceAccount*.json
+*.pem
+*.key
+
+# Archivos pesados / binarios
+*.mp4
+*.zip
+*.webp
+
+# Sistema operativo / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
