@@ -109,7 +109,7 @@ Como **alumno o administrador** quiero una app rápida y con mensajes de error c
 - Criterios: code-splitting por ruta (`React.lazy`) con chunk principal <500 kB; reemplazar `alert()` por toasts; campo de contraseña de nuevo admin como `password`; corrección de hooks (`set-state-in-effect`); estado de carga y error en cada vista.
 - Puntos: **3** | Label: `design`
 
-**Total: 46 puntos.** Orden sugerido: HU-01, HU-03, HU-04, HU-05, HU-02, HU-10, HU-08, HU-06, HU-07, HU-11, HU-12, HU-09.
+**Total: 50 puntos.** Orden sugerido: HU-01, HU-03, HU-04, HU-05, HU-02, HU-10, HU-08, HU-06, HU-07, HU-11, HU-12, HU-09.
 
 ## 4. Repositorio remoto
 
