@@ -15,10 +15,10 @@ LabControl UG sustituye la bitácora en papel por un flujo digital: el alumno es
 - **Solicitud por QR:** cada mesa tiene un código QR que abre la vista del alumno (`/mesa/:id`).
 - **Aprobación del administrador:** las peticiones esperan 5 minutos; si nadie las aprueba, expiran y la mesa se libera sola.
 - **Checklist de equipo:** el alumno registra el estado del osciloscopio y multímetros al entrar, y el administrador al cerrar la sesión.
-- **NIP de sesión** de 4 dígitos para bloquear la pantalla de la mesa.
+- **NIP de sesión** de 4 dígitos almacenado con hash (`nip_hash`) y límite de intentos en el servidor para bloquear la pantalla de la mesa.
 - **Corte automático de clase:** un proceso del backend pasa la sesión a revisión 15 o 10 minutos antes de que termine cada bloque de 2 horas (08:00 a 18:00, zona `America/Mexico_City`), configurable por mesa.
-- **Panel de administración:** resumen de mesas, solicitudes pendientes, mesas activas, inventario, catálogo de modelos de equipo e historial paginado con filtros por mesa, fecha y semestre.
-- **Tiempo real** de mesas y solicitudes mediante SSE (`GET /api/eventos`), con reconexión automática e indicador "en vivo".
+- **Panel de administración:** resumen de mesas, solicitudes pendientes, mesas activas, inventario, catálogo de modelos de equipo e historial paginado con filtros por mesa, fecha y semestre, además de exportación de bitácora a PDF firmada.
+- **Tiempo real** de mesas y solicitudes mediante SSE (`GET /api/eventos` y `GET /api/eventos/mesa/:mesa_id`), con reconexión automática e indicador "en vivo".
 - **Firma digital** del administrador, guardada en Supabase Storage, para los reportes.
 - **Roles:** `admin` y `super_admin` (gestión de administradores y del catálogo de modelos).
 
@@ -144,16 +144,17 @@ El login de administración está en `/auth-lab-dicis-0`. No subas nunca archivo
 
 El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre en cada push a `main` y en cada pull request, con Node 22:
 
-- **Frontend:** `npm ci`, `npm run lint` y `npm run build`.
-- **Backend:** `npm ci`.
+- **Frontend:** `npm ci`, `npm run lint`, `npm run build` y `npm audit --omit=dev --audit-level=high`.
+- **Backend:** `npm ci`, `npm run lint`, `npm test` (Vitest + cobertura) y `npm audit --omit=dev --audit-level=high`.
 
-## Despliegue en Render
+## Despliegue en Render y Supabase
 
-[`render.yaml`](render.yaml) define un servicio web `labcontrol-ug` (plan gratuito):
+[`render.yaml`](render.yaml) define un servicio web único `labcontrol-ug` (plan gratuito) que compila el frontend y lo sirve desde Express:
 
-1. En Render, crea un **Blueprint** apuntando a este repositorio.
-2. Captura las variables marcadas como secretas: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`. Las `VITE_*` se leen al compilar el frontend.
-3. Render instala dependencias, compila el frontend y arranca `npm --prefix Backend start`. El health check es `/api/health`.
+1. **Base de datos en Supabase:** ejecuta en orden [`database/schema.sql`](database/schema.sql), [`database/rls.sql`](database/rls.sql) y [`database/storage.sql`](database/storage.sql) en el SQL Editor (si actualizas desde una versión previa con `nip` en texto plano, `schema.sql` migra la columna a `nip_hash`).
+2. **Servicio en Render:** conecta `ferchoesty-max/LabControl-UG` en la rama `main` (o crea un Blueprint con `render.yaml`) con `autoDeploy: true`.
+3. **Variables de entorno:** configura `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `CORS_ORIGIN` (vacío si frontend y backend comparten dominio) y `VITE_ALUMNO_APP_URL` (URL pública de Render para los QR). `VITE_API_URL` queda vacío en producción para usar rutas relativas (`/api/...`).
+4. **Verificación y arranque en frío (plan free):** Render suspende la instancia tras ~15 minutos sin tráfico; la primera petición después del reposo puede tardar entre 30 y 50 segundos en despertar el contenedor. Puedes verificar o precalentar el servicio consultando `GET /api/health`.
 
 ## Capturas
 
