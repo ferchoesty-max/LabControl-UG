@@ -88,8 +88,10 @@ CREATE TABLE IF NOT EXISTS sesiones_laboratorio (
   nombre_alumno   text NOT NULL,
   nombre_profesor text,
   materia         text,
-  -- NIP de 4 digitos. Hoy se guarda en texto plano (ver hallazgo 1 del backlog).
-  nip             text CONSTRAINT sesiones_nip_chk CHECK (nip IS NULL OR nip ~ '^[0-9]{4}$'),
+  -- Hash del NIP (formato salt:hash, ver Backend/src/services/nipService.js).
+  -- El NIP en claro NUNCA se guarda; el formato de 4 digitos se valida en el
+  -- Backend antes de hashear, por eso no hay CHECK sobre esta columna.
+  nip_hash        text,
   estado_sesion   text NOT NULL DEFAULT 'solicitada'
                   CONSTRAINT sesiones_estado_chk
                   CHECK (estado_sesion IN (
@@ -114,6 +116,14 @@ CREATE TABLE IF NOT EXISTS sesiones_laboratorio (
   admin_id        uuid REFERENCES perfiles_admin (id) ON DELETE SET NULL,
   created_at      timestamptz NOT NULL DEFAULT now()
 );
+
+-- Migracion para bases existentes (idempotente): nip (texto plano, 4 digitos)
+-- -> nip_hash. Los NIP en claro se descartan: no se pueden convertir a hash
+-- (el Backend hashea al registrar la entrada). Las sesiones abiertas con NIP
+-- antiguo quedan sin NIP verificable.
+ALTER TABLE sesiones_laboratorio ADD COLUMN IF NOT EXISTS nip_hash text;
+ALTER TABLE sesiones_laboratorio DROP CONSTRAINT IF EXISTS sesiones_nip_chk;
+ALTER TABLE sesiones_laboratorio DROP COLUMN IF EXISTS nip;
 
 -- ---------------------------------------------------------------------
 -- Indices (segun los filtros de las consultas)
@@ -142,15 +152,34 @@ CREATE INDEX IF NOT EXISTS idx_mesas_multimetro2  ON mesas (multimetro2_id);
 -- ---------------------------------------------------------------------
 -- Realtime: AdminDashboard escucha UPDATE de sesiones_laboratorio.
 -- Solo aplica si existe la publicacion de Supabase.
+-- SEGURIDAD: se publica con LISTA DE COLUMNAS que excluye nip_hash, para que
+-- Realtime nunca emita el hash a los clientes (requiere PostgreSQL 15+).
+-- Si agregas columnas a la tabla, agregalas tambien aqui (o no llegaran por
+-- Realtime). Nunca agregues nip_hash.
 -- ---------------------------------------------------------------------
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime')
-     AND NOT EXISTS (
-       SELECT 1 FROM pg_publication_tables
-       WHERE pubname = 'supabase_realtime'
-         AND schemaname = 'public' AND tablename = 'sesiones_laboratorio'
-     ) THEN
-    ALTER PUBLICATION supabase_realtime ADD TABLE public.sesiones_laboratorio;
+  IF NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
+    RETURN;
   END IF;
+
+  IF current_setting('server_version_num')::int < 150000 THEN
+    RAISE EXCEPTION 'Se requiere PostgreSQL 15+ para publicar sesiones_laboratorio sin nip_hash en Realtime';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime'
+      AND schemaname = 'public' AND tablename = 'sesiones_laboratorio'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime DROP TABLE public.sesiones_laboratorio;
+  END IF;
+
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.sesiones_laboratorio (
+    id, mesa_id, nombre_alumno, nombre_profesor, materia, estado_sesion,
+    expira_en, hora_entrada, hora_salida,
+    osc1_entrada, osc2_entrada, mult1_entrada, mult2_entrada,
+    osc1_salida, osc2_salida, mult1_salida, mult2_salida,
+    nota_alumno, nota_admin, admin_id, created_at
+  );
 END $$;
