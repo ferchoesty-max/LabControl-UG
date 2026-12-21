@@ -12,6 +12,7 @@ import eventosRoutes from './routes/eventosRoutes.js';
 import demoAuthRoutes from './routes/demoAuthRoutes.js';
 import { limitadorGeneral } from './middlewares/rateLimit.js';
 import { manejadorErrores, rutaNoEncontrada } from './middlewares/errorHandler.js';
+import { supabase } from './config/supabase.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -59,6 +60,20 @@ app.get('/api/health', (req, res) => {
     service: 'LabControl UG',
     timestamp: new Date().toISOString()
   });
+});
+
+app.get('/api/health/db', async (req, res) => {
+  try {
+    const { error } = await supabase
+      .from('mesas')
+      .select('id', { count: 'exact', head: true });
+    if (error) {
+      return res.status(503).json({ status: 'error', db: 'unavailable' });
+    }
+    return res.status(200).json({ status: 'ok', db: 'ok' });
+  } catch {
+    return res.status(503).json({ status: 'error', db: 'unavailable' });
+  }
 });
 
 // Límite general (el health check de Render queda fuera)

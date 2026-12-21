@@ -5,6 +5,7 @@
 **Demo en vivo (entorno demo del fork):** [Panel de administración (`/auth-lab-dicis-0`)](https://labcontrol-ug-demo.onrender.com/auth-lab-dicis-0)
 - Vista de alumno (QR mesa 1): [`/mesa/MESA-01`](https://labcontrol-ug-demo.onrender.com/mesa/MESA-01)
 - Health check: [`/api/health`](https://labcontrol-ug-demo.onrender.com/api/health) (en plan gratuito de Render puede tardar 30-50 s en despertar tras inactividad)
+- Keepalive Supabase: `.github/workflows/keepalive.yml` llama lunes y jueves a [`/api/health/db`](https://labcontrol-ug-demo.onrender.com/api/health/db) (consulta real a `mesas`) para evitar que Supabase pause el proyecto gratuito tras 7 días sin actividad.
 - La raíz `/` devuelve `404` a propósito porque la aplicación solo expone las rutas anteriores por seguridad.
 
 Sistema web para controlar el uso de las mesas de trabajo de los laboratorios de la División de Ingenierías del Campus Irapuato-Salamanca (DICIS) de la Universidad de Guanajuato. Nació como proyecto de servicio social.
