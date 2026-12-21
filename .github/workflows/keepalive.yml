@@ -1,0 +1,33 @@
+name: Keepalive Supabase
+
+on:
+  schedule:
+    # Lunes y jueves a las 14:00 UTC (08:00 America/Mexico_City)
+    - cron: '0 14 * * 1,4'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping /api/health/db con reintentos
+        run: |
+          URL="https://labcontrol-ug-demo.onrender.com/api/health/db"
+          BODY_FILE="$(mktemp)"
+          trap 'rm -f "$BODY_FILE"' EXIT
+
+          for attempt in 1 2 3; do
+            HTTP_CODE="$(curl -sS -o "$BODY_FILE" -w "%{http_code}" --connect-timeout 15 --max-time 90 "$URL" || true)"
+            BODY="$(cat "$BODY_FILE")"
+            echo "Intento ${attempt}: HTTP ${HTTP_CODE} -> ${BODY}"
+            if [ "$HTTP_CODE" = "200" ] && echo "$BODY" | grep -q '"db"[[:space:]]*:[[:space:]]*"ok"'; then
+              exit 0
+            fi
+            sleep 15
+          done
+
+          echo "Error: /api/health/db no respondio HTTP 200 con db ok tras 3 intentos."
+          exit 1
