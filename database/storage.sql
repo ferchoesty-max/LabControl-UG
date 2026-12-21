@@ -20,6 +20,7 @@ CREATE POLICY firmas_insert_propia ON storage.objects
   WITH CHECK (
     bucket_id = 'firmas_admin'
     AND name LIKE 'firma_' || (SELECT auth.uid())::text || '.%'
+    AND COALESCE((auth.jwt()->'app_metadata'->>'demo') = 'true', false) = false
   );
 
 DROP POLICY IF EXISTS firmas_update_propia ON storage.objects;
@@ -28,8 +29,10 @@ CREATE POLICY firmas_update_propia ON storage.objects
   USING (
     bucket_id = 'firmas_admin'
     AND name LIKE 'firma_' || (SELECT auth.uid())::text || '.%'
+    AND COALESCE((auth.jwt()->'app_metadata'->>'demo') = 'true', false) = false
   )
   WITH CHECK (
     bucket_id = 'firmas_admin'
     AND name LIKE 'firma_' || (SELECT auth.uid())::text || '.%'
+    AND COALESCE((auth.jwt()->'app_metadata'->>'demo') = 'true', false) = false
   );

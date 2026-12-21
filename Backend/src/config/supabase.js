@@ -19,3 +19,11 @@ export const supabase = createClient(supabaseUrl, supabaseServiceKey, {
 
 // Alias histórico: mismo cliente service_role (usado para auth.admin.*).
 export const supabaseAdmin = supabase;
+
+// Cliente desechable para iniciar sesión demo sin mutar el cliente compartido.
+export const crearClienteAuthDemo = () => {
+  const key = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || supabaseServiceKey;
+  return createClient(supabaseUrl, key, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+};

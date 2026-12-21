@@ -13,11 +13,13 @@ import GestionModelos from '../components/GestionModelos';
 import IndicadorEnVivo from '../components/IndicadorEnVivo';
 import { useTiempoReal } from '../hooks/useTiempoReal';
 import { TiempoRealContext } from '../context/tiempoReal';
+import { supabase } from '../config/supabase';
 
 export default function AdminDashboard() {
   const [vistaActiva, setVistaActiva] = useState('resumen');
   const [adminNombre] = useState(() => localStorage.getItem('admin_nombre') || '');
   const [adminRol] = useState(() => localStorage.getItem('admin_rol') || '');
+  const [esDemo, setEsDemo] = useState(() => localStorage.getItem('admin_demo') === 'true');
   const [menuAbierto, setMenuAbierto] = useState(false);
   const navigate = useNavigate();
 
@@ -25,6 +27,19 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (!localStorage.getItem('token')) navigate('/');
   }, [navigate]);
+
+  useEffect(() => {
+    let activo = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (activo && data?.session?.user?.app_metadata?.demo === true) {
+        setEsDemo(true);
+        localStorage.setItem('admin_demo', 'true');
+      }
+    }).catch(() => {});
+    return () => {
+      activo = false;
+    };
+  }, []);
 
   // Un solo canal SSE para todo el panel; las vistas recargan al cambiar `version`.
   const alEvento = useCallback((ev) => {
@@ -151,6 +166,12 @@ export default function AdminDashboard() {
         {/* Sección de componentes dinámicos */}
         <TiempoRealContext.Provider value={version}>
         <div className={styles.contenedorVista}>
+          {esDemo && (
+            <div className={styles.bannerDemo} role="status">
+              <span className={styles.bannerDemoBadge}>Modo demo, solo lectura</span>
+              <span>Puedes consultar mesas, solicitudes, historial y reportes en vivo. Las acciones de escritura están bloqueadas.</span>
+            </div>
+          )}
           {vistaActiva === 'resumen' && <ResumenMesas />}
           {vistaActiva === 'solicitudes' && <SolicitudesPendientes />}
           {vistaActiva === 'activas' && <MesasActivas />}
