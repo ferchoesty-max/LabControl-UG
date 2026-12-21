@@ -2,10 +2,10 @@
 
 [![CI](https://github.com/ferchoesty-max/LabControl-UG/actions/workflows/ci.yml/badge.svg)](https://github.com/ferchoesty-max/LabControl-UG/actions/workflows/ci.yml)
 
-**Demo en vivo (entorno demo del fork):** [labcontrol-ug-demo.onrender.com](https://labcontrol-ug-demo.onrender.com)
+**Demo en vivo (entorno demo del fork):** [Panel de administración (`/auth-lab-dicis-0`)](https://labcontrol-ug-demo.onrender.com/auth-lab-dicis-0)
 - Vista de alumno (QR mesa 1): [`/mesa/MESA-01`](https://labcontrol-ug-demo.onrender.com/mesa/MESA-01)
-- Panel de administración: [`/auth-lab-dicis-0`](https://labcontrol-ug-demo.onrender.com/auth-lab-dicis-0)
 - Health check: [`/api/health`](https://labcontrol-ug-demo.onrender.com/api/health) (en plan gratuito de Render puede tardar 30-50 s en despertar tras inactividad)
+- La raíz `/` devuelve `404` a propósito porque la aplicación solo expone las rutas anteriores por seguridad.
 
 Sistema web para controlar el uso de las mesas de trabajo de los laboratorios de la División de Ingenierías del Campus Irapuato-Salamanca (DICIS) de la Universidad de Guanajuato. Nació como proyecto de servicio social.
 
