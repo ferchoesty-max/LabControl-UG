@@ -14,6 +14,13 @@
 
 -- Funciones auxiliares. SECURITY DEFINER para consultar perfiles_admin
 -- sin recursion de politicas; search_path fijo por seguridad.
+CREATE OR REPLACE FUNCTION public.es_demo()
+RETURNS boolean
+LANGUAGE sql STABLE
+AS $$
+  SELECT COALESCE((auth.jwt()->'app_metadata'->>'demo') = 'true', false);
+$$;
+
 CREATE OR REPLACE FUNCTION public.es_admin()
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
@@ -36,8 +43,8 @@ AS $$
   );
 $$;
 
-REVOKE ALL ON FUNCTION public.es_admin(), public.es_super_admin() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.es_admin(), public.es_super_admin() TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.es_demo(), public.es_admin(), public.es_super_admin() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.es_demo(), public.es_admin(), public.es_super_admin() TO anon, authenticated;
 
 ALTER TABLE perfiles_admin        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE modelos_equipo        ENABLE ROW LEVEL SECURITY;
@@ -59,18 +66,18 @@ CREATE POLICY perfiles_select ON perfiles_admin
 DROP POLICY IF EXISTS perfiles_insert ON perfiles_admin;
 CREATE POLICY perfiles_insert ON perfiles_admin
   FOR INSERT TO authenticated
-  WITH CHECK ((SELECT public.es_super_admin()));
+  WITH CHECK ((SELECT public.es_super_admin()) AND NOT (SELECT public.es_demo()));
 
 DROP POLICY IF EXISTS perfiles_update ON perfiles_admin;
 CREATE POLICY perfiles_update ON perfiles_admin
   FOR UPDATE TO authenticated
-  USING ((SELECT public.es_super_admin()))
-  WITH CHECK ((SELECT public.es_super_admin()));
+  USING ((SELECT public.es_super_admin()) AND NOT (SELECT public.es_demo()))
+  WITH CHECK ((SELECT public.es_super_admin()) AND NOT (SELECT public.es_demo()));
 
 DROP POLICY IF EXISTS perfiles_delete ON perfiles_admin;
 CREATE POLICY perfiles_delete ON perfiles_admin
   FOR DELETE TO authenticated
-  USING ((SELECT public.es_super_admin()));
+  USING ((SELECT public.es_super_admin()) AND NOT (SELECT public.es_demo()));
 -- TODO(verificar): MiPerfil permite que un admin comun actualice su propia
 -- firma_url; hoy pasa por PUT /api/admins/:id (solo super_admin). Con
 -- service_role no hay conflicto; si se quiere update directo, restringir
@@ -87,18 +94,18 @@ CREATE POLICY modelos_select ON modelos_equipo
 DROP POLICY IF EXISTS modelos_insert ON modelos_equipo;
 CREATE POLICY modelos_insert ON modelos_equipo
   FOR INSERT TO authenticated
-  WITH CHECK ((SELECT public.es_super_admin()));
+  WITH CHECK ((SELECT public.es_super_admin()) AND NOT (SELECT public.es_demo()));
 
 DROP POLICY IF EXISTS modelos_update ON modelos_equipo;
 CREATE POLICY modelos_update ON modelos_equipo
   FOR UPDATE TO authenticated
-  USING ((SELECT public.es_super_admin()))
-  WITH CHECK ((SELECT public.es_super_admin()));
+  USING ((SELECT public.es_super_admin()) AND NOT (SELECT public.es_demo()))
+  WITH CHECK ((SELECT public.es_super_admin()) AND NOT (SELECT public.es_demo()));
 
 DROP POLICY IF EXISTS modelos_delete ON modelos_equipo;
 CREATE POLICY modelos_delete ON modelos_equipo
   FOR DELETE TO authenticated
-  USING ((SELECT public.es_super_admin()));
+  USING ((SELECT public.es_super_admin()) AND NOT (SELECT public.es_demo()));
 
 -- ---------------------------------------------------------------------
 -- mesas: lectura publica (QR del alumno); escritura admin
@@ -111,13 +118,13 @@ CREATE POLICY mesas_select ON mesas
 DROP POLICY IF EXISTS mesas_insert ON mesas;
 CREATE POLICY mesas_insert ON mesas
   FOR INSERT TO authenticated
-  WITH CHECK ((SELECT public.es_admin()));
+  WITH CHECK ((SELECT public.es_admin()) AND NOT (SELECT public.es_demo()));
 
 DROP POLICY IF EXISTS mesas_update ON mesas;
 CREATE POLICY mesas_update ON mesas
   FOR UPDATE TO authenticated
-  USING ((SELECT public.es_admin()))
-  WITH CHECK ((SELECT public.es_admin()));
+  USING ((SELECT public.es_admin()) AND NOT (SELECT public.es_demo()))
+  WITH CHECK ((SELECT public.es_admin()) AND NOT (SELECT public.es_demo()));
 -- Sin politica DELETE: el codigo no borra mesas.
 
 -- ---------------------------------------------------------------------

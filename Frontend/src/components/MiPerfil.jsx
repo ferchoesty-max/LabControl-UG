@@ -11,9 +11,16 @@ export default function MiPerfil() {
   const [mensaje, setMensaje] = useState({ texto: '', tipo: '' });
 
   const adminId = localStorage.getItem('admin_id');
+  const [esDemo, setEsDemo] = useState(() => localStorage.getItem('admin_demo') === 'true');
 
   // Obtiene la firma digital del administrador desde la base de datos
   useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      if (data?.session?.user?.app_metadata?.demo === true) {
+        setEsDemo(true);
+      }
+    }).catch(() => {});
+
     const cargarPerfil = async () => {
       try {
         const { data } = await supabase
@@ -45,6 +52,10 @@ export default function MiPerfil() {
   // Sube el archivo seleccionado a Supabase Storage y actualiza la URL en la base de datos
   const handleUpload = async (e) => {
     e.preventDefault();
+    if (esDemo) {
+      setMensaje({ texto: 'Modo demo de solo lectura: no se puede subir una firma digital.', tipo: 'error' });
+      return;
+    }
     if (!archivoFirma) {
       setMensaje({ texto: 'Por favor selecciona una imagen primero.', tipo: 'error' });
       return;
@@ -128,14 +139,15 @@ export default function MiPerfil() {
             type="file" 
             accept="image/png, image/jpeg" 
             onChange={handleFileChange}
+            disabled={esDemo}
             className={styles.fileInput}
           />
           <button 
             type="submit" 
-            disabled={cargando || !archivoFirma}
+            disabled={esDemo || cargando || !archivoFirma}
             className={styles.btnSubmit}
           >
-            {cargando ? 'Subiendo...' : 'Guardar Firma'}
+            {esDemo ? 'Deshabilitado en modo demo' : cargando ? 'Subiendo...' : 'Guardar Firma'}
           </button>
         </form>
       </div>

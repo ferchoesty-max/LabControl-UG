@@ -24,3 +24,7 @@ export const limitadorGeneral = () =>
 // Límite estricto para escrituras públicas (solicitar, entrada, NIP, liberar).
 export const limitadorEscrituraPublica = () =>
   crearLimitador({ limit: numero(process.env.RATE_LIMIT_ESCRITURA_MAX, 60) });
+
+// Límite estricto para el inicio de sesión demo de un clic.
+export const limitadorDemo = () =>
+  crearLimitador({ limit: numero(process.env.DEMO_RATE_LIMIT_MAX, 10) });

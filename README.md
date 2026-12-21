@@ -113,6 +113,8 @@ Variables de `Backend/.env`:
 | `CORS_ORIGIN` | Orígenes CORS permitidos, separados por comas. Vacío: ninguno en producción (mismo origen) o `http://localhost:5173` en desarrollo |
 | `RATE_LIMIT_MAX` | Peticiones por IP y minuto a `/api` (por defecto 600) |
 | `RATE_LIMIT_ESCRITURA_MAX` | Peticiones por IP y minuto a cada escritura pública del alumno (por defecto 60) |
+| `DEMO_LOGIN_ENABLED` | Opcional: con `true` habilita `POST /api/auth/demo` y el botón de acceso demo de solo lectura en `/auth-lab-dicis-0` (apagado por defecto) |
+| `DEMO_RATE_LIMIT_MAX` | Peticiones por IP y minuto al acceso demo (por defecto 10) |
 
 ### 3. Frontend
 
@@ -132,7 +134,7 @@ Variables de `Frontend/.env`:
 | `VITE_API_URL` | URL del backend (por defecto `http://localhost:3000` en desarrollo) |
 | `VITE_ALUMNO_APP_URL` | URL base que se codifica en los QR (por defecto, el origen actual) |
 
-El login de administración está en `/auth-lab-dicis-0`. No subas nunca archivos `.env`: están ignorados por `.gitignore`.
+El login de administración está en `/auth-lab-dicis-0`. Cuando el entorno define `DEMO_LOGIN_ENABLED=true`, aparece el botón **Entrar como admin demo** (sin contraseñas fijas ni en el repositorio), que abre el panel en modo de solo lectura bloqueando escrituras en backend (`403`) y en RLS de Supabase. No subas nunca archivos `.env`: están ignorados por `.gitignore`.
 
 ## Scripts
 

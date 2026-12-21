@@ -9,6 +9,7 @@ import modeloRoutes from './routes/modeloRoutes.js';
 import sesionRoutes from './routes/sesionRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import eventosRoutes from './routes/eventosRoutes.js';
+import demoAuthRoutes from './routes/demoAuthRoutes.js';
 import { limitadorGeneral } from './middlewares/rateLimit.js';
 import { manejadorErrores, rutaNoEncontrada } from './middlewares/errorHandler.js';
 
@@ -69,6 +70,7 @@ app.use('/api/modelos', modeloRoutes);
 app.use('/api/sesiones', sesionRoutes);
 app.use('/api/admins', adminRoutes);
 app.use('/api/eventos', eventosRoutes);
+app.use('/api/auth/demo', demoAuthRoutes);
 app.use('/api', rutaNoEncontrada);
 
 if (fs.existsSync(indexHtmlPath)) {

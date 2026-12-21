@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '../config/supabase';
+import { API_URL } from '../config/api';
 import { useNavigate } from 'react-router-dom';
 import styles from './Login.module.css';
 
@@ -8,8 +9,56 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [demoHabilitado, setDemoHabilitado] = useState(false);
+  const [cargandoDemo, setCargandoDemo] = useState(false);
 
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let activo = true;
+    fetch(`${API_URL}/api/auth/demo/status`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : { enabled: false }))
+      .then((data) => {
+        if (activo) setDemoHabilitado(Boolean(data?.enabled));
+      })
+      .catch(() => {
+        if (activo) setDemoHabilitado(false);
+      });
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  const entrarConSesion = async (sessionData, { esDemo = false } = {}) => {
+    const { data: perfil, error: perfilError } = await supabase
+      .from('perfiles_admin')
+      .select('id, rol, nombre_completo, firma_url')
+      .eq('id', sessionData.user.id)
+      .single();
+
+    if (perfilError || !perfil) {
+      setError('Error al obtener el perfil de administrador.');
+      return false;
+    }
+
+    localStorage.setItem('token', sessionData.session.access_token);
+    localStorage.setItem('admin_id', perfil.id);
+    localStorage.setItem('admin_rol', perfil.rol);
+    localStorage.setItem('admin_nombre', perfil.nombre_completo);
+    if (perfil.firma_url) {
+      localStorage.setItem('firma_url', perfil.firma_url);
+    } else {
+      localStorage.removeItem('firma_url');
+    }
+    if (esDemo || sessionData.user?.app_metadata?.demo === true) {
+      localStorage.setItem('admin_demo', 'true');
+    } else {
+      localStorage.removeItem('admin_demo');
+    }
+
+    navigate('/acceso-lab-dicis-0');
+    return true;
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -28,25 +77,39 @@ export default function Login() {
       return;
     }
 
-    const { data: perfil, error: perfilError } = await supabase
-      .from('perfiles_admin')
-      .select('*')
-      .eq('id', authData.user.id)
-      .single();
-
-    if (perfilError || !perfil) {
-      setError('Error al obtener el perfil de administrador.');
-      setLoading(false);
-      return;
-    }
-
-    localStorage.setItem('token', authData.session.access_token);
-    localStorage.setItem('admin_id', perfil.id);
-    localStorage.setItem('admin_rol', perfil.rol);
-    localStorage.setItem('admin_nombre', perfil.nombre_completo);
-
-    navigate('/acceso-lab-dicis-0');
+    await entrarConSesion(authData, { esDemo: false });
     setLoading(false);
+  };
+
+  const handleDemoLogin = async () => {
+    setCargandoDemo(true);
+    setError(null);
+
+    try {
+      const res = await fetch(`${API_URL}/api/auth/demo`, {
+        method: 'POST',
+        cache: 'no-store'
+      });
+      const cuerpo = await res.json().catch(() => ({}));
+      if (!res.ok || !cuerpo.access_token || !cuerpo.refresh_token) {
+        throw new Error(cuerpo.error || 'No se pudo iniciar la sesión demo.');
+      }
+
+      const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
+        access_token: cuerpo.access_token,
+        refresh_token: cuerpo.refresh_token
+      });
+
+      if (sessionError || !sessionData?.user || !sessionData?.session) {
+        throw new Error('No se pudo activar la sesión demo en el navegador.');
+      }
+
+      await entrarConSesion(sessionData, { esDemo: true });
+    } catch (err) {
+      setError(err.message || 'No se pudo iniciar la sesión demo.');
+    } finally {
+      setCargandoDemo(false);
+    }
   };
 
   return (
@@ -93,7 +156,7 @@ export default function Login() {
           </div>
 
           {error && (
-            <div className={styles.mensajeError}>
+            <div className={styles.mensajeError} role="alert">
               <svg
                 width="18"
                 height="18"
@@ -110,6 +173,29 @@ export default function Login() {
               </svg>
 
               {error}
+            </div>
+          )}
+
+          {demoHabilitado && (
+            <div className={styles.bloqueDemo}>
+              <div className={styles.demoEncabezado}>
+                <span className={styles.demoEtiqueta}>Demo pública</span>
+                <span className={styles.demoNota}>Solo lectura</span>
+              </div>
+              <p className={styles.demoTexto}>
+                Explora el panel de administración y los datos en tiempo real con un clic, sin contraseña ni permisos de modificación.
+              </p>
+              <button
+                type="button"
+                className={styles.botonDemo}
+                onClick={handleDemoLogin}
+                disabled={cargandoDemo || loading}
+              >
+                {cargandoDemo ? 'Abriendo demo...' : 'Entrar como admin demo'}
+              </button>
+              <div className={styles.separador}>
+                <span>o ingresa con tu cuenta</span>
+              </div>
             </div>
           )}
 
@@ -173,7 +259,7 @@ export default function Login() {
             <button
               type="submit"
               className={styles.botonAcceso}
-              disabled={loading}
+              disabled={loading || cargandoDemo}
             >
               {loading ? (
                 <span className={styles.loaderContenedor}>
